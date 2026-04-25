@@ -18,18 +18,33 @@ This system **does NOT generate architectures from scratch**. Instead, it:
 
 ```
 pattern-eval-system/
-├── patterns/
-│   ├── schema.py              # Pattern data structure
-│   ├── sample_patterns.py     # Sample pattern library
-│   └── pattern_library.json   # Serialized patterns
-├── retrieval/
-│   └── pattern_retrieval.py   # Pattern search & retrieval
-├── evaluation/
-│   └── evaluator.py           # Aegis-style evaluation
-├── api/
-│   └── pattern_system.py      # End-to-end workflow
-└── CLAUDE_PATTERN_SYSTEM_DIRECTIVE.md  # System specification
+├── patterns/                     # Pattern definitions
+│   ├── schema.py                 # Pattern data structure
+│   ├── sample_patterns.py        # Sample pattern library
+│   └── pattern_library.json      # Serialized patterns
+├── retrieval/                    # Pattern retrieval
+│   ├── pattern_retrieval.py      # Basic retrieval
+│   └── semantic_retriever.py     # ✨ Semantic embeddings
+├── composition/                  # Pattern composition
+│   └── graph_composer.py         # ✨ Graph-based composer
+├── evaluation/                   # Design evaluation
+│   └── evaluator.py              # Aegis-style evaluation
+├── interpretability/             # ✨ LLM interpretability
+│   ├── behavioral_analyzer.py    # Hallucination, sycophancy
+│   ├── mechanistic_analyzer.py   # Attention, attribution
+│   └── interpretability_hooks.py # Integration hooks
+├── experiments/                  # ✨ Experiment framework
+│   └── experiment_runner.py      # A/B testing
+├── dashboard/                    # ✨ Interactive dashboard
+│   ├── app.py                    # Streamlit dashboard
+│   └── README.md                 # Dashboard docs
+├── api/                          # End-to-end workflow
+│   └── pattern_system.py         # Main orchestrator
+├── run_full_demo.py              # ✨ Comprehensive demo
+└── launch_dashboard.sh           # ✨ Quick launch script
 ```
+
+**✨ New**: Full interpretability framework, semantic retrieval, graph composition, experiments, and interactive dashboard!
 
 ## 🔧 Components
 
@@ -119,7 +134,32 @@ response = system.design(request)
 
 ## 🚀 Quick Start
 
-### 1. Create Sample Patterns
+### Option 1: Interactive Dashboard (Recommended) 🎨
+
+```bash
+# 1. Install dependencies
+pip install -r requirements.txt
+
+# 2. Run comprehensive demo (generates analysis data)
+python run_full_demo.py
+
+# 3. Launch interactive dashboard
+./launch_dashboard.sh
+# Or manually: streamlit run dashboard/app.py
+```
+
+**Dashboard opens at**: `http://localhost:8501`
+
+**Features**:
+- 📊 Overview with score gauges
+- 🔍 Pattern retrieval visualization
+- 🔗 Interactive composition graph
+- 🧠 Behavioral analysis (hallucination, sycophancy)
+- 🧪 Experiment results comparison
+
+### Option 2: Command Line
+
+#### 1. Create Sample Patterns
 
 ```bash
 cd patterns
@@ -132,7 +172,7 @@ This creates `pattern_library.json` with sample patterns:
 - Retry with Exponential Backoff
 - Saga Pattern
 
-### 2. Test Pattern Retrieval
+#### 2. Test Pattern Retrieval
 
 ```bash
 cd retrieval
@@ -148,7 +188,7 @@ Query: I need to handle failures when calling external APIs
    Problem type: error_handling
 ```
 
-### 3. Test Evaluation
+#### 3. Test Evaluation
 
 ```bash
 cd evaluation
@@ -157,14 +197,16 @@ python evaluator.py
 
 Evaluates individual patterns and compositions.
 
-### 4. Run Complete System
+#### 4. Run Complete System
 
 ```bash
+# Full demo with interpretability
+python run_full_demo.py
+
+# Or basic API demo
 cd api
 python pattern_system.py
 ```
-
-Runs end-to-end design workflow with test cases.
 
 ## 📊 Sample Pattern Library
 
@@ -264,34 +306,60 @@ library.add_pattern(pattern)
 library.save("pattern_library.json")
 ```
 
-## 🎯 Future Enhancements
+## 🎯 Features Implemented
 
-Potential extensions (not implemented in minimal version):
+### ✅ Advanced Retrieval (`retrieval/semantic_retriever.py`)
+- ✓ Semantic embeddings with sentence-transformers (all-MiniLM-L6-v2)
+- ✓ Vector DB integration (ChromaDB with in-memory fallback)
+- ✓ Hybrid search (70% semantic + 30% keyword)
+- ✓ Cosine similarity search with auto-generated explanations
 
-1. **Advanced Retrieval**
-   - Semantic embeddings (sentence-transformers)
-   - Vector DB integration (ChromaDB, Pinecone)
-   - Hybrid search (keyword + semantic)
+### ✅ Graph Composition (`composition/graph_composer.py`)
+- ✓ 4 composition strategies: Sequential, Parallel, Hierarchical, Layered
+- ✓ NetworkX-based dependency resolution
+- ✓ Cycle detection and graph validation
+- ✓ Pattern compatibility checking
 
-2. **Pattern Selection**
-   - Constraint-based filtering
-   - Compatibility checking
-   - Cost-benefit analysis
+### ✅ Interpretability (`interpretability/`)
+- ✓ **Behavioral Analysis**: Hallucination detection, sycophancy, constraint validation
+- ✓ **Mechanistic Analysis**: Attention patterns (TransformerLens-ready), token attribution
+- ✓ **Integration Hooks**: 4 hook points (post-retrieval, post-selection, post-composition, post-evaluation)
 
-3. **Composition**
-   - Graph-based composition
-   - Dependency resolution
-   - Automated component mapping
+### ✅ Experiments (`experiments/experiment_runner.py`)
+- ✓ 4 experiment types: Hallucination, Constraint Adherence, Sycophancy, RAG Grounding
+- ✓ A/B testing with control/treatment groups
+- ✓ Statistical significance testing (p-values)
+- ✓ Comprehensive metrics collection
 
-4. **Interpretability**
-   - Attention visualization
-   - Token attribution
-   - Behavioral analysis
+### ✅ Interactive Dashboard (`dashboard/app.py`)
+- ✓ Streamlit-based web interface
+- ✓ Real-time visualization of all analyses
+- ✓ Interactive graph rendering
+- ✓ Score gauges and metrics panels
 
-5. **Experiments**
-   - Agentic degradation testing
-   - Sycophancy detection
-   - RAG grounding validation
+## 🔮 Future Enhancements
+
+Potential next steps:
+
+1. **Production Deployment**
+   - FastAPI REST endpoints
+   - Authentication and API keys
+   - Rate limiting and caching (Redis)
+
+2. **Enhanced Visualizations**
+   - Real-time attention heatmaps (BertViz)
+   - Activation plots and layer progression
+   - 3D graph visualization
+
+3. **Pattern Learning**
+   - Learn new patterns from successful designs
+   - Automatic pattern discovery from code repositories
+   - Transfer learning for domain-specific embeddings
+
+4. **Multi-Model Support**
+   - Compare GPT-2, GPT-Neo, LLaMA models
+   - Model ensemble for pattern selection
+   - Fine-tuning on pattern corpus
 
 ## 📚 References
 
