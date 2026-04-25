@@ -1,0 +1,14 @@
+# Minimal dependencies for pattern-eval-system
+# The system works without any dependencies using simple keyword matching
+
+# Optional: For semantic retrieval (not required for basic functionality)
+# sentence-transformers>=2.2.0
+# numpy>=1.21.0
+
+# Optional: For vector database integration
+# chromadb>=0.4.0
+# faiss-cpu>=1.7.0
+
+# Development
+# pytest>=7.0.0
+# black>=22.0.0
