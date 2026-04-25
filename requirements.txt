@@ -1,14 +1,61 @@
-# Minimal dependencies for pattern-eval-system
-# The system works without any dependencies using simple keyword matching
+# Pattern-Eval-System Requirements
+# Full dependencies for interpretability, composition, and experiments
 
-# Optional: For semantic retrieval (not required for basic functionality)
-# sentence-transformers>=2.2.0
-# numpy>=1.21.0
+# Core Python
+python>=3.10
 
-# Optional: For vector database integration
-# chromadb>=0.4.0
-# faiss-cpu>=1.7.0
+# Pattern System
+pydantic>=2.0              # Schema validation
+jsonschema>=4.0            # JSON validation
+
+# LLM Interpretability Stack
+torch>=2.0.0               # Deep learning framework
+transformer-lens>=1.14.0   # Mechanistic interpretability (TransformerLens)
+transformers>=4.30.0       # HuggingFace transformers
+einops>=0.6.1              # Tensor operations for TransformerLens
+
+# Attribution Methods
+captum>=0.6.0              # Attribution and interpretability
+
+# Attention Visualization
+bertviz>=1.4.0             # Attention visualization
+matplotlib>=3.7.0          # Plotting
+plotly>=5.14.0             # Interactive visualizations
+seaborn>=0.12.0            # Statistical visualizations
+
+# Semantic Retrieval & Embeddings
+sentence-transformers>=2.2.0  # Semantic embeddings
+numpy>=1.24.0                 # Numerical computing
+scipy>=1.10.0                 # Scientific computing
+
+# Vector Database
+chromadb>=0.4.0            # Vector database
+faiss-cpu>=1.7.4           # Facebook AI similarity search
+
+# Data Processing
+pandas>=2.0.0              # Data analysis
+tqdm>=4.65.0               # Progress bars
+
+# Experiment Framework
+scikit-learn>=1.2.0        # ML utilities and metrics
+statsmodels>=0.14.0        # Statistical analysis
+
+# Graph Processing (for composition)
+networkx>=3.1              # Graph algorithms
+pygraphviz>=1.11           # Graph visualization (optional)
+
+# Utilities
+jupyter>=1.0.0             # Notebook environment
+ipywidgets>=8.0.0          # Interactive widgets
+notebook>=6.5.0            # Jupyter notebook
 
 # Development
-# pytest>=7.0.0
-# black>=22.0.0
+pytest>=7.4.0              # Testing
+black>=23.0.0              # Code formatting
+mypy>=1.4.0                # Type checking
+ruff>=0.0.275              # Fast linter
+
+# Optional: For production deployment
+# fastapi>=0.100.0         # API framework
+# uvicorn>=0.23.0          # ASGI server
+# redis>=4.6.0             # Caching

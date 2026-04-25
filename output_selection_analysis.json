@@ -1,0 +1,36 @@
+{
+  "timestamp": "2026-04-25T22:05:44.692843",
+  "num_selected": 2,
+  "num_rejected": 2,
+  "reasoning": "Selected top 2 patterns based on relevance scores",
+  "selected": [
+    {
+      "id": "circuit_breaker",
+      "name": "Circuit Breaker Pattern",
+      "problem_type": "error_handling"
+    },
+    {
+      "id": "retry_exponential_backoff",
+      "name": "Retry with Exponential Backoff",
+      "problem_type": "error_handling"
+    }
+  ],
+  "rejected": [
+    {
+      "id": "saga_pattern",
+      "name": "Saga Pattern",
+      "problem_type": "state_management"
+    },
+    {
+      "id": "producer_consumer",
+      "name": "Producer-Consumer Pattern",
+      "problem_type": "concurrency"
+    }
+  ],
+  "diversity": {
+    "num_problem_types": 1,
+    "problem_types": [
+      "error_handling"
+    ]
+  }
+}

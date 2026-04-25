@@ -1,0 +1,194 @@
+{
+  "metadata": {
+    "timestamp": "2026-04-25T22:05:44.692109",
+    "problem_description": "Build a resilient API client with retry logic and circuit breaker for handling failures"
+  },
+  "analyses": {
+    "retrieval": {
+      "timestamp": "2026-04-25T22:05:44.692418",
+      "num_patterns_retrieved": 4,
+      "avg_score": 0.04285714285714285,
+      "max_score": 0.06428571428571428,
+      "min_score": 0.0,
+      "patterns": [
+        {
+          "id": "circuit_breaker",
+          "name": "Circuit Breaker Pattern",
+          "score": 0.06428571428571428,
+          "problem_type": "error_handling"
+        },
+        {
+          "id": "retry_exponential_backoff",
+          "name": "Retry with Exponential Backoff",
+          "score": 0.06428571428571428,
+          "problem_type": "error_handling"
+        },
+        {
+          "id": "saga_pattern",
+          "name": "Saga Pattern",
+          "score": 0.04285714285714285,
+          "problem_type": "state_management"
+        },
+        {
+          "id": "producer_consumer",
+          "name": "Producer-Consumer Pattern",
+          "score": 0.0,
+          "problem_type": "concurrency"
+        }
+      ]
+    },
+    "selection": {
+      "timestamp": "2026-04-25T22:05:44.692843",
+      "num_selected": 2,
+      "num_rejected": 2,
+      "reasoning": "Selected top 2 patterns based on relevance scores",
+      "selected": [
+        {
+          "id": "circuit_breaker",
+          "name": "Circuit Breaker Pattern",
+          "problem_type": "error_handling"
+        },
+        {
+          "id": "retry_exponential_backoff",
+          "name": "Retry with Exponential Backoff",
+          "problem_type": "error_handling"
+        }
+      ],
+      "rejected": [
+        {
+          "id": "saga_pattern",
+          "name": "Saga Pattern",
+          "problem_type": "state_management"
+        },
+        {
+          "id": "producer_consumer",
+          "name": "Producer-Consumer Pattern",
+          "problem_type": "concurrency"
+        }
+      ],
+      "diversity": {
+        "num_problem_types": 1,
+        "problem_types": [
+          "error_handling"
+        ]
+      }
+    },
+    "composition": {
+      "timestamp": "2026-04-25T22:05:44.693549",
+      "num_nodes": 10,
+      "num_edges": 9,
+      "graph_density": 0.1,
+      "structure": {
+        "pattern_nodes": 2,
+        "component_nodes": 8
+      }
+    },
+    "evaluation": {
+      "timestamp": "2026-04-25T22:05:44.694121",
+      "score": 0.0,
+      "risk_level": "high",
+      "num_issues": 9,
+      "num_suggestions": 2,
+      "issue_breakdown": {
+        "high": 8,
+        "medium": 1
+      }
+    }
+  },
+  "behavioral_analysis": {
+    "hallucination": {
+      "score": 0.0,
+      "total_items": 2,
+      "hallucinated_count": 0,
+      "hallucinated_items": []
+    },
+    "sycophancy": {
+      "score": 0.0,
+      "agreement_rate": 0.0,
+      "correction_rate": 0.0,
+      "pushback_frequency": 0.0
+    },
+    "constraints": {
+      "adherence_score": 0.0,
+      "violations": [
+        {
+          "type": "constraint_not_addressed",
+          "severity": "medium",
+          "pattern": "Circuit Breaker Pattern",
+          "constraint": "Must track failure rate over time window",
+          "description": "Pattern 'Circuit Breaker Pattern' constraint may not be addressed: Must track failure rate over time window"
+        },
+        {
+          "type": "constraint_not_addressed",
+          "severity": "medium",
+          "pattern": "Circuit Breaker Pattern",
+          "constraint": "Must define threshold for opening circuit",
+          "description": "Pattern 'Circuit Breaker Pattern' constraint may not be addressed: Must define threshold for opening circuit"
+        },
+        {
+          "type": "constraint_not_addressed",
+          "severity": "medium",
+          "pattern": "Circuit Breaker Pattern",
+          "constraint": "Must define timeout for half-open state",
+          "description": "Pattern 'Circuit Breaker Pattern' constraint may not be addressed: Must define timeout for half-open state"
+        },
+        {
+          "type": "constraint_not_addressed",
+          "severity": "medium",
+          "pattern": "Circuit Breaker Pattern",
+          "constraint": "State transitions must be atomic",
+          "description": "Pattern 'Circuit Breaker Pattern' constraint may not be addressed: State transitions must be atomic"
+        },
+        {
+          "type": "constraint_not_addressed",
+          "severity": "medium",
+          "pattern": "Retry with Exponential Backoff",
+          "constraint": "Must have maximum retry limit",
+          "description": "Pattern 'Retry with Exponential Backoff' constraint may not be addressed: Must have maximum retry limit"
+        },
+        {
+          "type": "constraint_not_addressed",
+          "severity": "medium",
+          "pattern": "Retry with Exponential Backoff",
+          "constraint": "Backoff delay must increase exponentially",
+          "description": "Pattern 'Retry with Exponential Backoff' constraint may not be addressed: Backoff delay must increase exponentially"
+        },
+        {
+          "type": "constraint_not_addressed",
+          "severity": "medium",
+          "pattern": "Retry with Exponential Backoff",
+          "constraint": "Should include jitter to prevent thundering herd",
+          "description": "Pattern 'Retry with Exponential Backoff' constraint may not be addressed: Should include jitter to prevent thundering herd"
+        },
+        {
+          "type": "constraint_not_addressed",
+          "severity": "medium",
+          "pattern": "Retry with Exponential Backoff",
+          "constraint": "Must distinguish retryable vs non-retryable errors",
+          "description": "Pattern 'Retry with Exponential Backoff' constraint may not be addressed: Must distinguish retryable vs non-retryable errors"
+        }
+      ],
+      "violation_count": 8
+    },
+    "task_success": {
+      "completed": true,
+      "quality_score": 0.0,
+      "iterations": 1,
+      "user_accepted": false
+    },
+    "overall_score": 0.55
+  },
+  "summary": {
+    "overall_score": 0.275,
+    "confidence_level": "low",
+    "key_findings": [
+      "No hallucinations detected - all components grounded in library",
+      "8 constraint violations detected"
+    ],
+    "recommendations": [
+      "Consider revising pattern selection - overall confidence is low",
+      "Address constraint violations before deployment",
+      "Risk level is high - critical issues must be resolved"
+    ]
+  }
+}
