@@ -10,14 +10,28 @@ import os
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'patterns'))
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'retrieval'))
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'evaluation'))
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 
 from typing import List, Dict, Optional
 import json
+import logging
 from dataclasses import dataclass
 
 from schema import Pattern, PatternLibrary
 from pattern_retrieval import PatternRetriever, RetrievalResult
 from evaluator import PatternEvaluator, DesignComposition, EvaluationResult
+
+# LLM Integration
+try:
+    from llm.config import get_llm_client_for
+    from llm.prompt_templates import PromptTemplates
+    LLM_AVAILABLE = True
+except ImportError:
+    LLM_AVAILABLE = False
+    logging.warning("LLM integration not available")
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -47,11 +61,28 @@ class PatternBasedDesignSystem:
     Philosophy: Problem → Pattern Retrieval → Pattern Composition → Evaluation → Refinement
     """
 
-    def __init__(self, library_path: str):
-        """Initialize system with pattern library"""
+    def __init__(self, library_path: str, use_llm_constraints: bool = True):
+        """
+        Initialize system with pattern library.
+
+        Args:
+            library_path: Path to pattern library JSON
+            use_llm_constraints: Use LLM for constraint validation (default: True)
+        """
         self.library = PatternLibrary.load(library_path)
         self.retriever = PatternRetriever(self.library, use_simple_matching=True)
         self.evaluator = PatternEvaluator()
+        self.use_llm_constraints = use_llm_constraints
+
+        # Initialize LLM client for constraint validation
+        self.llm_client = None
+        if use_llm_constraints and LLM_AVAILABLE:
+            try:
+                self.llm_client = get_llm_client_for('constraint_validation')
+                if self.llm_client:
+                    logger.info("LLM constraint validation enabled")
+            except Exception as e:
+                logger.warning(f"Failed to initialize LLM client: {e}")
 
     def design(self, request: DesignRequest) -> DesignResponse:
         """
@@ -162,7 +193,19 @@ class PatternBasedDesignSystem:
         return selected, rejected, reasoning
 
     def _check_constraints(self, pattern: Pattern, constraints: List[str]) -> bool:
-        """Check if pattern satisfies user constraints"""
+        """
+        Check if pattern satisfies user constraints.
+
+        Tries LLM validation first if available, falls back to simple matching.
+        """
+        # Try LLM validation if enabled and available
+        if self.use_llm_constraints and self.llm_client:
+            try:
+                return self._check_constraints_llm(pattern, constraints)
+            except Exception as e:
+                logger.debug(f"LLM constraint validation failed, using simple matching: {e}")
+
+        # Fallback to simple substring matching
         pattern_text = f"{pattern.name} {pattern.problem_type} {' '.join(pattern.components)}".lower()
 
         for constraint in constraints:
@@ -171,6 +214,30 @@ class PatternBasedDesignSystem:
                 return False
 
         return True
+
+    def _check_constraints_llm(self, pattern: Pattern, constraints: List[str]) -> bool:
+        """LLM-based constraint validation"""
+        # Create prompt
+        prompt = PromptTemplates.format_constraint_validation(
+            pattern_name=pattern.name,
+            components=pattern.components,
+            pattern_constraints=pattern.constraints,
+            user_constraints=constraints
+        )
+
+        # Generate with cache
+        response = self.llm_client.generate_with_cache(prompt)
+
+        # Parse JSON response
+        try:
+            # Strip markdown code fences if present
+            content = PromptTemplates.strip_json_markdown(response.content)
+            result = json.loads(content)
+            return result.get('satisfies', False)
+        except json.JSONDecodeError as e:
+            logger.warning(f"Failed to parse LLM JSON response: {e}")
+            # Fallback: check if response contains "true" or "satisfies": true
+            return 'true' in response.content.lower() and 'satisfies' in response.content.lower()
 
     def _compose_design(
         self,

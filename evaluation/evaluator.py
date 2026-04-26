@@ -8,11 +8,25 @@ Implements the evaluation requirements from the directive.
 import sys
 import os
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'patterns'))
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 
 from typing import List, Dict, Optional
 from dataclasses import dataclass, field
 from enum import Enum
+import logging
 from schema import Pattern
+
+# LLM Integration
+try:
+    from llm.config import get_llm_client_for
+    from llm.prompt_templates import PromptTemplates
+    LLM_AVAILABLE = True
+except ImportError:
+    LLM_AVAILABLE = False
+    logging.warning("LLM integration not available")
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 
 class RiskLevel(Enum):
@@ -92,13 +106,30 @@ class PatternEvaluator:
     Implements Aegis-style evaluation as specified in the directive.
     """
 
-    def __init__(self):
+    def __init__(self, use_llm_suggestions: bool = True):
+        """
+        Initialize evaluator.
+
+        Args:
+            use_llm_suggestions: Use LLM for generating suggestions (default: True)
+        """
         self.severity_weights = {
             "low": 0.05,
             "medium": 0.15,
             "high": 0.30,
             "critical": 0.50
         }
+        self.use_llm_suggestions = use_llm_suggestions
+
+        # Initialize LLM client for evaluation suggestions
+        self.llm_client = None
+        if use_llm_suggestions and LLM_AVAILABLE:
+            try:
+                self.llm_client = get_llm_client_for('evaluation_suggestions')
+                if self.llm_client:
+                    logger.info("LLM evaluation suggestions enabled")
+            except Exception as e:
+                logger.warning(f"Failed to initialize LLM client: {e}")
 
     def evaluate_pattern(self, pattern: Pattern) -> EvaluationResult:
         """Evaluate a single pattern for completeness"""
@@ -245,13 +276,24 @@ class PatternEvaluator:
         score = self._calculate_score(issues)
         risk_level = self._assess_risk(issues)
 
-        # Add general suggestions
-        if score > 0.8:
-            suggestions.append("Design looks solid. Consider adding monitoring and observability.")
-        elif score > 0.6:
-            suggestions.append("Design is workable but has some issues to address.")
-        else:
-            suggestions.append("Design has significant issues. Consider reviewing pattern selection.")
+        # Try LLM suggestions first
+        if self.use_llm_suggestions and self.llm_client:
+            try:
+                llm_suggestions = self._generate_llm_suggestions(
+                    score, risk_level, issues, composition
+                )
+                suggestions.extend(llm_suggestions)
+            except Exception as e:
+                logger.debug(f"LLM suggestion generation failed: {e}")
+
+        # Add general deterministic suggestions as fallback/complement
+        if not suggestions or len(suggestions) < 2:
+            if score > 0.8:
+                suggestions.append("Design looks solid. Consider adding monitoring and observability.")
+            elif score > 0.6:
+                suggestions.append("Design is workable but has some issues to address.")
+            else:
+                suggestions.append("Design has significant issues. Consider reviewing pattern selection.")
 
         return EvaluationResult(
             score=score,
@@ -259,6 +301,45 @@ class PatternEvaluator:
             suggestions=suggestions,
             risk_level=risk_level
         )
+
+    def _generate_llm_suggestions(
+        self,
+        score: float,
+        risk_level: RiskLevel,
+        issues: List[Issue],
+        composition: 'DesignComposition'
+    ) -> List[str]:
+        """Generate LLM-based improvement suggestions"""
+        # Format issues for prompt
+        issues_dicts = [
+            {
+                'severity': issue.severity,
+                'description': issue.description
+            }
+            for issue in issues
+        ]
+
+        # Create prompt
+        prompt = PromptTemplates.format_evaluation_suggestions(
+            score=score,
+            risk_level=risk_level.value,
+            num_nodes=len(composition.nodes),
+            num_edges=len(composition.edges),
+            patterns=[p.id for p in composition.patterns_used],
+            issues=issues_dicts
+        )
+
+        # Generate with cache
+        response = self.llm_client.generate_with_cache(prompt)
+
+        # Parse suggestions (one per line starting with "- ")
+        suggestions = []
+        for line in response.content.split('\n'):
+            line = line.strip()
+            if line.startswith('-'):
+                suggestions.append(line.lstrip('- ').strip())
+
+        return suggestions
 
     def _calculate_score(self, issues: List[Issue]) -> float:
         """

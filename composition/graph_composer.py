@@ -14,11 +14,25 @@ Implements the composition engine from the system architecture.
 import sys
 import os
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'patterns'))
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 
 from typing import List, Dict, Optional, Set, Tuple
 from dataclasses import dataclass, field
 from enum import Enum
 import json
+import logging
+
+# LLM Integration
+try:
+    from llm.config import get_llm_client_for
+    from llm.prompt_templates import PromptTemplates
+    LLM_AVAILABLE = True
+except ImportError:
+    LLM_AVAILABLE = False
+    logging.warning("LLM integration not available")
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 try:
     import networkx as nx
@@ -272,14 +286,81 @@ class GraphComposer:
     - Interface matching
     """
 
-    def __init__(self):
+    def __init__(self, use_llm_strategy: bool = True):
+        """
+        Initialize composer.
+
+        Args:
+            use_llm_strategy: Use LLM for strategy selection (default: True)
+        """
         self.compatibility_checker = PatternCompatibilityChecker()
         self.dependency_resolver = DependencyResolver()
+        self.use_llm_strategy = use_llm_strategy
+
+        # Initialize LLM client for strategy selection
+        self.llm_client = None
+        if use_llm_strategy and LLM_AVAILABLE:
+            try:
+                self.llm_client = get_llm_client_for('composition_strategy')
+                if self.llm_client:
+                    logger.info("LLM strategy selection enabled")
+            except Exception as e:
+                logger.warning(f"Failed to initialize LLM client: {e}")
+
+    def suggest_strategy(
+        self,
+        patterns: List[Pattern],
+        problem_description: Optional[str] = None
+    ) -> CompositionStrategy:
+        """
+        Suggest optimal composition strategy using LLM.
+
+        Args:
+            patterns: List of patterns to compose
+            problem_description: Optional problem description
+
+        Returns:
+            Suggested CompositionStrategy
+        """
+        if not self.use_llm_strategy or not self.llm_client or not problem_description:
+            return CompositionStrategy.SEQUENTIAL
+
+        try:
+            # Format patterns for prompt
+            pattern_dicts = [
+                {
+                    'id': p.id,
+                    'name': p.name,
+                    'problem_type': p.problem_type
+                }
+                for p in patterns
+            ]
+
+            # Create prompt
+            prompt = PromptTemplates.format_composition_strategy(
+                problem=problem_description,
+                patterns=pattern_dicts
+            )
+
+            # Generate with cache
+            response = self.llm_client.generate_with_cache(prompt)
+
+            # Parse JSON response
+            content = PromptTemplates.strip_json_markdown(response.content)
+            result = json.loads(content)
+            strategy_name = result.get('strategy', 'SEQUENTIAL')
+
+            # Convert to enum
+            return CompositionStrategy[strategy_name]
+
+        except Exception as e:
+            logger.warning(f"LLM strategy selection failed: {e}")
+            return CompositionStrategy.SEQUENTIAL
 
     def compose(
         self,
         patterns: List[Pattern],
-        strategy: CompositionStrategy = CompositionStrategy.SEQUENTIAL,
+        strategy: Optional[CompositionStrategy] = None,
         problem_description: Optional[str] = None
     ) -> CompositionGraph:
         """
@@ -287,12 +368,19 @@ class GraphComposer:
 
         Args:
             patterns: List of patterns to compose
-            strategy: Composition strategy to use
+            strategy: Composition strategy to use (auto-suggests if None)
             problem_description: Optional problem description for context
 
         Returns:
             CompositionGraph representing the design
         """
+        # Auto-suggest strategy if not provided
+        if strategy is None and problem_description:
+            strategy = self.suggest_strategy(patterns, problem_description)
+            logger.info(f"LLM suggested strategy: {strategy.value}")
+        elif strategy is None:
+            strategy = CompositionStrategy.SEQUENTIAL
+
         graph = CompositionGraph(strategy=strategy)
 
         if not patterns:

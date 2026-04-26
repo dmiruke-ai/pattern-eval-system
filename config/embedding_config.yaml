@@ -1,0 +1,42 @@
+# Embedding Configuration for Multi-Embedding Comparison
+#
+# Compares different embedding models for semantic retrieval
+
+default_embedding: sentence-transformers
+
+embeddings:
+  sentence-transformers:
+    enabled: true
+    model: all-MiniLM-L6-v2
+    dimension: 384
+    provider: sentence_transformers
+    device: cpu
+    description: "Current baseline - fast, proven"
+
+  nomic-embed-text:
+    enabled: true
+    model: nomic-embed-text:latest
+    dimension: 768
+    provider: ollama
+    device: cpu
+    description: "Higher quality, 274MB"
+
+  mxbai-embed-large:
+    enabled: true
+    model: mxbai-embed-large:latest
+    dimension: 1024
+    provider: ollama
+    device: cpu
+    description: "Highest quality, 669MB, slower"
+
+# Experiment Configuration
+experiments:
+  compare_embeddings: true
+  test_queries:
+    - "Build a resilient API client that handles failures gracefully"
+    - "Process large volumes of events asynchronously with error recovery"
+    - "Implement distributed transaction across microservices"
+    - "Create a secure authentication system with rate limiting"
+    - "Design a scalable message queue with backpressure"
+  top_k: 5
+  output_file: "output_embedding_comparison.json"

@@ -13,11 +13,25 @@ Enhances the basic retrieval system with semantic understanding.
 import sys
 import os
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'patterns'))
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 
 from typing import List, Dict, Optional, Tuple
 from dataclasses import dataclass, field
 import json
 import numpy as np
+import logging
+
+# LLM Integration
+try:
+    from llm.config import get_llm_client_for
+    from llm.prompt_templates import PromptTemplates
+    LLM_AVAILABLE = True
+except ImportError:
+    LLM_AVAILABLE = False
+    logging.warning("LLM integration not available")
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 # Try to import semantic search libraries
 try:
@@ -288,7 +302,8 @@ class HybridRetriever:
         semantic_weight: float = 0.7,
         keyword_weight: float = 0.3,
         model_name: str = "all-MiniLM-L6-v2",
-        persist_directory: Optional[str] = None
+        persist_directory: Optional[str] = None,
+        use_llm_reasoning: bool = True
     ):
         """
         Initialize hybrid retriever.
@@ -299,10 +314,12 @@ class HybridRetriever:
             keyword_weight: Weight for keyword matching (0-1)
             model_name: SentenceTransformer model name
             persist_directory: Directory for ChromaDB persistence
+            use_llm_reasoning: Use LLM for retrieval reasoning (default: True)
         """
         self.library = pattern_library
         self.semantic_weight = semantic_weight
         self.keyword_weight = keyword_weight
+        self.use_llm_reasoning = use_llm_reasoning
 
         # Initialize components
         self.embedder = SemanticEmbedder(model_name=model_name)
@@ -310,6 +327,16 @@ class HybridRetriever:
             collection_name="patterns",
             persist_directory=persist_directory
         )
+
+        # Initialize LLM client for reasoning
+        self.llm_client = None
+        if use_llm_reasoning and LLM_AVAILABLE:
+            try:
+                self.llm_client = get_llm_client_for('retrieval_reasoning')
+                if self.llm_client:
+                    logger.info("LLM reasoning enabled for retrieval")
+            except Exception as e:
+                logger.warning(f"Failed to initialize LLM client: {e}")
 
         # Index patterns
         self._index_patterns()
@@ -413,7 +440,8 @@ class HybridRetriever:
             reasoning = self._generate_reasoning(
                 pattern,
                 scores["semantic"],
-                scores["keyword"]
+                scores["keyword"],
+                query
             )
 
             result = RetrievalResult(
@@ -463,9 +491,57 @@ class HybridRetriever:
         self,
         pattern: Pattern,
         semantic_score: float,
+        keyword_score: float,
+        query: Optional[str] = None
+    ) -> str:
+        """
+        Generate explanation for why pattern was retrieved.
+
+        Tries LLM first if available, falls back to deterministic reasoning.
+        """
+        # Try LLM reasoning if enabled and available
+        if self.use_llm_reasoning and self.llm_client and query:
+            try:
+                llm_reasoning = self._generate_llm_reasoning(
+                    query, pattern, semantic_score, keyword_score
+                )
+                if llm_reasoning:
+                    return llm_reasoning
+            except Exception as e:
+                logger.debug(f"LLM reasoning failed, using deterministic: {e}")
+
+        # Fallback to deterministic reasoning
+        return self._deterministic_reasoning(pattern, semantic_score, keyword_score)
+
+    def _generate_llm_reasoning(
+        self,
+        query: str,
+        pattern: Pattern,
+        semantic_score: float,
         keyword_score: float
     ) -> str:
-        """Generate explanation for why pattern was retrieved"""
+        """Generate LLM-based reasoning"""
+        # Create prompt
+        prompt = PromptTemplates.format_retrieval_reasoning(
+            query=query,
+            pattern_name=pattern.name,
+            problem_type=pattern.problem_type,
+            components=pattern.components,
+            semantic_score=semantic_score,
+            keyword_score=keyword_score
+        )
+
+        # Generate with cache
+        response = self.llm_client.generate_with_cache(prompt)
+        return response.content.strip()
+
+    def _deterministic_reasoning(
+        self,
+        pattern: Pattern,
+        semantic_score: float,
+        keyword_score: float
+    ) -> str:
+        """Deterministic fallback reasoning"""
         parts = []
 
         if semantic_score > 0.7:

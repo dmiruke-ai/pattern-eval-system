@@ -28,6 +28,12 @@ sentence-transformers>=2.2.0  # Semantic embeddings
 numpy>=1.24.0                 # Numerical computing
 scipy>=1.10.0                 # Scientific computing
 
+# LLM Integration
+ollama>=0.1.0                 # Ollama local models (llama3.2:3b, mistral, etc.)
+pyyaml>=6.0.1                 # YAML configuration files
+diskcache>=5.6.3              # Disk-based LLM response caching
+openai>=1.0.0                 # OpenAI API (optional, requires API key)
+
 # Vector Database
 chromadb>=0.4.0            # Vector database
 faiss-cpu>=1.7.4           # Facebook AI similarity search
