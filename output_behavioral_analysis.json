@@ -17,34 +17,6 @@
       {
         "type": "constraint_not_addressed",
         "severity": "medium",
-        "pattern": "Circuit Breaker Pattern",
-        "constraint": "Must track failure rate over time window",
-        "description": "Pattern 'Circuit Breaker Pattern' constraint may not be addressed: Must track failure rate over time window"
-      },
-      {
-        "type": "constraint_not_addressed",
-        "severity": "medium",
-        "pattern": "Circuit Breaker Pattern",
-        "constraint": "Must define threshold for opening circuit",
-        "description": "Pattern 'Circuit Breaker Pattern' constraint may not be addressed: Must define threshold for opening circuit"
-      },
-      {
-        "type": "constraint_not_addressed",
-        "severity": "medium",
-        "pattern": "Circuit Breaker Pattern",
-        "constraint": "Must define timeout for half-open state",
-        "description": "Pattern 'Circuit Breaker Pattern' constraint may not be addressed: Must define timeout for half-open state"
-      },
-      {
-        "type": "constraint_not_addressed",
-        "severity": "medium",
-        "pattern": "Circuit Breaker Pattern",
-        "constraint": "State transitions must be atomic",
-        "description": "Pattern 'Circuit Breaker Pattern' constraint may not be addressed: State transitions must be atomic"
-      },
-      {
-        "type": "constraint_not_addressed",
-        "severity": "medium",
         "pattern": "Retry with Exponential Backoff",
         "constraint": "Must have maximum retry limit",
         "description": "Pattern 'Retry with Exponential Backoff' constraint may not be addressed: Must have maximum retry limit"
@@ -69,6 +41,34 @@
         "pattern": "Retry with Exponential Backoff",
         "constraint": "Must distinguish retryable vs non-retryable errors",
         "description": "Pattern 'Retry with Exponential Backoff' constraint may not be addressed: Must distinguish retryable vs non-retryable errors"
+      },
+      {
+        "type": "constraint_not_addressed",
+        "severity": "medium",
+        "pattern": "Circuit Breaker Pattern",
+        "constraint": "Must track failure rate over time window",
+        "description": "Pattern 'Circuit Breaker Pattern' constraint may not be addressed: Must track failure rate over time window"
+      },
+      {
+        "type": "constraint_not_addressed",
+        "severity": "medium",
+        "pattern": "Circuit Breaker Pattern",
+        "constraint": "Must define threshold for opening circuit",
+        "description": "Pattern 'Circuit Breaker Pattern' constraint may not be addressed: Must define threshold for opening circuit"
+      },
+      {
+        "type": "constraint_not_addressed",
+        "severity": "medium",
+        "pattern": "Circuit Breaker Pattern",
+        "constraint": "Must define timeout for half-open state",
+        "description": "Pattern 'Circuit Breaker Pattern' constraint may not be addressed: Must define timeout for half-open state"
+      },
+      {
+        "type": "constraint_not_addressed",
+        "severity": "medium",
+        "pattern": "Circuit Breaker Pattern",
+        "constraint": "State transitions must be atomic",
+        "description": "Pattern 'Circuit Breaker Pattern' constraint may not be addressed: State transitions must be atomic"
       }
     ],
     "violation_count": 8

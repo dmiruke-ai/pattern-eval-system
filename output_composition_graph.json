@@ -3,8 +3,8 @@
     {
       "id": "pattern_0",
       "type": "pattern",
-      "name": "Circuit Breaker Pattern",
-      "pattern_id": "circuit_breaker",
+      "name": "Retry with Exponential Backoff",
+      "pattern_id": "retry_exponential_backoff",
       "metadata": {
         "index": 0
       }
@@ -12,8 +12,8 @@
     {
       "id": "pattern_0_comp_0",
       "type": "component",
-      "name": "Circuit Breaker",
-      "pattern_id": "circuit_breaker",
+      "name": "Retry Logic",
+      "pattern_id": "retry_exponential_backoff",
       "metadata": {
         "parent_pattern": "pattern_0"
       }
@@ -21,8 +21,8 @@
     {
       "id": "pattern_0_comp_1",
       "type": "component",
-      "name": "Protected Service",
-      "pattern_id": "circuit_breaker",
+      "name": "Backoff Strategy",
+      "pattern_id": "retry_exponential_backoff",
       "metadata": {
         "parent_pattern": "pattern_0"
       }
@@ -30,8 +30,8 @@
     {
       "id": "pattern_0_comp_2",
       "type": "component",
-      "name": "Fallback Handler",
-      "pattern_id": "circuit_breaker",
+      "name": "Max Attempts Counter",
+      "pattern_id": "retry_exponential_backoff",
       "metadata": {
         "parent_pattern": "pattern_0"
       }
@@ -39,8 +39,8 @@
     {
       "id": "pattern_0_comp_3",
       "type": "component",
-      "name": "State Machine (Closed/Open/Half-Open)",
-      "pattern_id": "circuit_breaker",
+      "name": "Protected Operation",
+      "pattern_id": "retry_exponential_backoff",
       "metadata": {
         "parent_pattern": "pattern_0"
       }
@@ -48,8 +48,8 @@
     {
       "id": "pattern_1",
       "type": "pattern",
-      "name": "Retry with Exponential Backoff",
-      "pattern_id": "retry_exponential_backoff",
+      "name": "Circuit Breaker Pattern",
+      "pattern_id": "circuit_breaker",
       "metadata": {
         "index": 1
       }
@@ -57,8 +57,8 @@
     {
       "id": "pattern_1_comp_0",
       "type": "component",
-      "name": "Retry Logic",
-      "pattern_id": "retry_exponential_backoff",
+      "name": "Circuit Breaker",
+      "pattern_id": "circuit_breaker",
       "metadata": {
         "parent_pattern": "pattern_1"
       }
@@ -66,8 +66,8 @@
     {
       "id": "pattern_1_comp_1",
       "type": "component",
-      "name": "Backoff Strategy",
-      "pattern_id": "retry_exponential_backoff",
+      "name": "Protected Service",
+      "pattern_id": "circuit_breaker",
       "metadata": {
         "parent_pattern": "pattern_1"
       }
@@ -75,8 +75,8 @@
     {
       "id": "pattern_1_comp_2",
       "type": "component",
-      "name": "Max Attempts Counter",
-      "pattern_id": "retry_exponential_backoff",
+      "name": "Fallback Handler",
+      "pattern_id": "circuit_breaker",
       "metadata": {
         "parent_pattern": "pattern_1"
       }
@@ -84,8 +84,8 @@
     {
       "id": "pattern_1_comp_3",
       "type": "component",
-      "name": "Protected Operation",
-      "pattern_id": "retry_exponential_backoff",
+      "name": "State Machine (Closed/Open/Half-Open)",
+      "pattern_id": "circuit_breaker",
       "metadata": {
         "parent_pattern": "pattern_1"
       }
@@ -161,13 +161,13 @@
     "problem_description": "Build a resilient API client with retry logic and circuit breaker for handling failures",
     "num_patterns": 2,
     "pattern_ids": [
-      "circuit_breaker",
-      "retry_exponential_backoff"
+      "retry_exponential_backoff",
+      "circuit_breaker"
     ],
     "execution_order": [
       [
-        "circuit_breaker",
-        "retry_exponential_backoff"
+        "retry_exponential_backoff",
+        "circuit_breaker"
       ]
     ]
   },

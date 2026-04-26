@@ -1,0 +1,312 @@
+{
+  "test_queries": [
+    "Build a resilient API client that handles failures gracefully",
+    "Process large volumes of events asynchronously with error recovery",
+    "Implement distributed transaction across microservices",
+    "Create a secure authentication system with rate limiting",
+    "Design a scalable message queue with backpressure"
+  ],
+  "top_k": 5,
+  "embeddings_tested": [
+    "sentence-transformers",
+    "nomic-embed-text",
+    "mxbai-embed-large"
+  ],
+  "results": {
+    "sentence-transformers": {
+      "overall_avg_score": 0.039377090144635654,
+      "diversity_score": 4,
+      "avg_latency_ms": 0.10695457458496094,
+      "query_results": [
+        {
+          "query": "Build a resilient API client that handles failures gracefully",
+          "patterns": [
+            "retry_exponential_backoff",
+            "saga_pattern",
+            "producer_consumer",
+            "circuit_breaker"
+          ],
+          "scores": [
+            0.048507079383971294,
+            0.04033343680507844,
+            0.0,
+            0.0
+          ],
+          "avg_score": 0.022210129047262432,
+          "latency_ms": 0.19550323486328125
+        },
+        {
+          "query": "Process large volumes of events asynchronously with error recovery",
+          "patterns": [
+            "saga_pattern",
+            "retry_exponential_backoff",
+            "producer_consumer",
+            "circuit_breaker"
+          ],
+          "scores": [
+            0.07728693408976045,
+            0.049590309343491824,
+            0.0,
+            0.0
+          ],
+          "avg_score": 0.03171931085831307,
+          "latency_ms": 0.09274482727050781
+        },
+        {
+          "query": "Implement distributed transaction across microservices",
+          "patterns": [
+            "saga_pattern",
+            "retry_exponential_backoff",
+            "producer_consumer",
+            "circuit_breaker"
+          ],
+          "scores": [
+            0.09092585987587795,
+            0.0021949052021393287,
+            0.0,
+            0.0
+          ],
+          "avg_score": 0.02328019126950432,
+          "latency_ms": 0.08440017700195312
+        },
+        {
+          "query": "Create a secure authentication system with rate limiting",
+          "patterns": [
+            "retry_exponential_backoff",
+            "saga_pattern",
+            "circuit_breaker",
+            "producer_consumer"
+          ],
+          "scores": [
+            0.07391335574068791,
+            0.07228810977423059,
+            0.05018329560026009,
+            0.014865531123289307
+          ],
+          "avg_score": 0.05281257305961697,
+          "latency_ms": 0.08130073547363281
+        },
+        {
+          "query": "Design a scalable message queue with backpressure",
+          "patterns": [
+            "saga_pattern",
+            "producer_consumer",
+            "retry_exponential_backoff",
+            "circuit_breaker"
+          ],
+          "scores": [
+            0.10713876099338895,
+            0.0857142857142857,
+            0.07459993924625116,
+            0.0
+          ],
+          "avg_score": 0.06686324648848146,
+          "latency_ms": 0.08082389831542969
+        }
+      ]
+    },
+    "nomic-embed-text": {
+      "overall_avg_score": 0.039377090144635654,
+      "diversity_score": 4,
+      "avg_latency_ms": 0.08897781372070312,
+      "query_results": [
+        {
+          "query": "Build a resilient API client that handles failures gracefully",
+          "patterns": [
+            "retry_exponential_backoff",
+            "saga_pattern",
+            "producer_consumer",
+            "circuit_breaker"
+          ],
+          "scores": [
+            0.048507079383971294,
+            0.04033343680507844,
+            0.0,
+            0.0
+          ],
+          "avg_score": 0.022210129047262432,
+          "latency_ms": 0.07939338684082031
+        },
+        {
+          "query": "Process large volumes of events asynchronously with error recovery",
+          "patterns": [
+            "saga_pattern",
+            "retry_exponential_backoff",
+            "producer_consumer",
+            "circuit_breaker"
+          ],
+          "scores": [
+            0.07728693408976045,
+            0.049590309343491824,
+            0.0,
+            0.0
+          ],
+          "avg_score": 0.03171931085831307,
+          "latency_ms": 0.08368492126464844
+        },
+        {
+          "query": "Implement distributed transaction across microservices",
+          "patterns": [
+            "saga_pattern",
+            "retry_exponential_backoff",
+            "producer_consumer",
+            "circuit_breaker"
+          ],
+          "scores": [
+            0.09092585987587795,
+            0.0021949052021393287,
+            0.0,
+            0.0
+          ],
+          "avg_score": 0.02328019126950432,
+          "latency_ms": 0.11181831359863281
+        },
+        {
+          "query": "Create a secure authentication system with rate limiting",
+          "patterns": [
+            "retry_exponential_backoff",
+            "saga_pattern",
+            "circuit_breaker",
+            "producer_consumer"
+          ],
+          "scores": [
+            0.07391335574068791,
+            0.07228810977423059,
+            0.05018329560026009,
+            0.014865531123289307
+          ],
+          "avg_score": 0.05281257305961697,
+          "latency_ms": 0.09298324584960938
+        },
+        {
+          "query": "Design a scalable message queue with backpressure",
+          "patterns": [
+            "saga_pattern",
+            "producer_consumer",
+            "retry_exponential_backoff",
+            "circuit_breaker"
+          ],
+          "scores": [
+            0.10713876099338895,
+            0.0857142857142857,
+            0.07459993924625116,
+            0.0
+          ],
+          "avg_score": 0.06686324648848146,
+          "latency_ms": 0.07700920104980469
+        }
+      ]
+    },
+    "mxbai-embed-large": {
+      "overall_avg_score": 0.039377090144635654,
+      "diversity_score": 4,
+      "avg_latency_ms": 0.07777214050292969,
+      "query_results": [
+        {
+          "query": "Build a resilient API client that handles failures gracefully",
+          "patterns": [
+            "retry_exponential_backoff",
+            "saga_pattern",
+            "producer_consumer",
+            "circuit_breaker"
+          ],
+          "scores": [
+            0.048507079383971294,
+            0.04033343680507844,
+            0.0,
+            0.0
+          ],
+          "avg_score": 0.022210129047262432,
+          "latency_ms": 0.07987022399902344
+        },
+        {
+          "query": "Process large volumes of events asynchronously with error recovery",
+          "patterns": [
+            "saga_pattern",
+            "retry_exponential_backoff",
+            "producer_consumer",
+            "circuit_breaker"
+          ],
+          "scores": [
+            0.07728693408976045,
+            0.049590309343491824,
+            0.0,
+            0.0
+          ],
+          "avg_score": 0.03171931085831307,
+          "latency_ms": 0.07939338684082031
+        },
+        {
+          "query": "Implement distributed transaction across microservices",
+          "patterns": [
+            "saga_pattern",
+            "retry_exponential_backoff",
+            "producer_consumer",
+            "circuit_breaker"
+          ],
+          "scores": [
+            0.09092585987587795,
+            0.0021949052021393287,
+            0.0,
+            0.0
+          ],
+          "avg_score": 0.02328019126950432,
+          "latency_ms": 0.07677078247070312
+        },
+        {
+          "query": "Create a secure authentication system with rate limiting",
+          "patterns": [
+            "retry_exponential_backoff",
+            "saga_pattern",
+            "circuit_breaker",
+            "producer_consumer"
+          ],
+          "scores": [
+            0.07391335574068791,
+            0.07228810977423059,
+            0.05018329560026009,
+            0.014865531123289307
+          ],
+          "avg_score": 0.05281257305961697,
+          "latency_ms": 0.07510185241699219
+        },
+        {
+          "query": "Design a scalable message queue with backpressure",
+          "patterns": [
+            "saga_pattern",
+            "producer_consumer",
+            "retry_exponential_backoff",
+            "circuit_breaker"
+          ],
+          "scores": [
+            0.10713876099338895,
+            0.0857142857142857,
+            0.07459993924625116,
+            0.0
+          ],
+          "avg_score": 0.06686324648848146,
+          "latency_ms": 0.07772445678710938
+        }
+      ]
+    }
+  },
+  "comparison": {
+    "best_avg_score": {
+      "embedding": "sentence-transformers",
+      "score": 0.039377090144635654
+    },
+    "best_diversity": {
+      "embedding": "sentence-transformers",
+      "score": 4
+    },
+    "best_latency": {
+      "embedding": "mxbai-embed-large",
+      "latency_ms": 0.07777214050292969
+    },
+    "agreement_matrix": {
+      "sentence-transformers vs nomic-embed-text": 4.0,
+      "sentence-transformers vs mxbai-embed-large": 4.0,
+      "nomic-embed-text vs mxbai-embed-large": 4.0
+    }
+  }
+}

@@ -90,7 +90,8 @@ def load_all_outputs():
         'evaluation_analysis': 'output_evaluation_analysis.json',
         'behavioral': 'output_behavioral_analysis.json',
         'experiment': 'output_experiment_results.json',
-        'report': 'output_interpretability_report.json'
+        'report': 'output_interpretability_report.json',
+        'embedding_comparison': 'output_embedding_comparison.json'
     }
 
     data = {}
@@ -101,6 +102,17 @@ def load_all_outputs():
             data[key] = loaded
 
     return data
+
+
+def load_llm_cache_stats():
+    """Load LLM cache statistics"""
+    try:
+        sys.path.append(str(Path(__file__).parent.parent))
+        from llm.llm_cache import LLMCache
+        cache = LLMCache()
+        return cache.get_stats()
+    except:
+        return None
 
 
 def create_score_gauge(score: float, title: str, max_value: float = 1.0):
@@ -376,6 +388,21 @@ def show_retrieval_page(data: dict):
             hide_index=True
         )
 
+        # LLM Reasoning for top patterns
+        st.markdown("### 🤖 LLM Reasoning")
+        for i, pattern in enumerate(patterns[:3]):  # Show top 3
+            with st.expander(f"{i+1}. {pattern.get('name', 'Pattern')} (Score: {pattern.get('score', 0):.3f})"):
+                reasoning = pattern.get('reasoning', 'No LLM reasoning available')
+                st.info(reasoning)
+
+                # Show score components
+                col1, col2 = st.columns(2)
+                scores = pattern.get('scores', {})
+                with col1:
+                    st.metric("Semantic Score", f"{scores.get('semantic', 0):.3f}")
+                with col2:
+                    st.metric("Keyword Score", f"{scores.get('keyword', 0):.3f}")
+
 
 def show_composition_page(data: dict):
     """Show composition analysis page"""
@@ -638,6 +665,115 @@ def show_experiments_page(data: dict):
         st.plotly_chart(fig, use_container_width=True)
 
 
+def show_llm_page(data: dict):
+    """Show LLM integration metrics page"""
+    st.markdown('<div class="main-header">🤖 LLM Integration</div>', unsafe_allow_html=True)
+
+    # LLM Status
+    st.markdown("### LLM Provider Status")
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        st.info("**Ollama**\n\n✅ llama3.2:3b (2GB)\n\n✅ Primary model active")
+
+    with col2:
+        st.info("**Claude CLI**\n\n✅ claude-sonnet-4-5\n\n⚠️ Flag issue detected")
+
+    with col3:
+        st.info("**OpenAI**\n\n⏳ API key pending\n\n🔜 Ready to enable")
+
+    # Integration Points
+    st.markdown("### Integration Points")
+
+    integration_points = [
+        {"name": "Retrieval Reasoning", "provider": "Ollama", "model": "llama3.2:3b", "status": "✅ Active"},
+        {"name": "Constraint Validation", "provider": "Ollama", "model": "llama3.2:3b", "status": "✅ Active"},
+        {"name": "Composition Strategy", "provider": "Ollama", "model": "llama3.2:3b", "status": "✅ Active"},
+        {"name": "Evaluation Suggestions", "provider": "Claude CLI", "model": "claude-sonnet-4-5", "status": "⚠️ Fallback"}
+    ]
+
+    df_integration = pd.DataFrame(integration_points)
+    st.dataframe(df_integration, use_container_width=True, hide_index=True)
+
+    # Cache Performance
+    st.markdown("### Cache Performance")
+
+    cache_stats = load_llm_cache_stats()
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    if cache_stats:
+        with col1:
+            st.metric("Cache Enabled", "✅ Yes" if cache_stats.get('enabled') else "❌ No")
+        with col2:
+            st.metric("Cache Size", f"{cache_stats.get('size_mb', 0):.2f} MB")
+        with col3:
+            st.metric("Items Cached", cache_stats.get('count', 0))
+        with col4:
+            st.metric("Max Size", f"{cache_stats.get('max_size_mb', 500)} MB")
+    else:
+        st.warning("Cache stats unavailable")
+
+    # Embedding Comparison
+    if 'embedding_comparison' in data:
+        st.markdown("### Embedding Model Comparison")
+
+        emb_data = data['embedding_comparison']
+        results = emb_data.get('results', {})
+
+        # Create comparison table
+        comparison_data = []
+        for model_name, model_results in results.items():
+            comparison_data.append({
+                'Model': model_name,
+                'Avg Score': f"{model_results.get('overall_avg_score', 0):.3f}",
+                'Diversity': model_results.get('diversity_score', 0),
+                'Latency (ms)': f"{model_results.get('avg_latency_ms', 0):.0f}"
+            })
+
+        if comparison_data:
+            df_emb = pd.DataFrame(comparison_data)
+            st.dataframe(df_emb, use_container_width=True, hide_index=True)
+
+            # Best performers
+            comparison = emb_data.get('comparison', {})
+            if comparison:
+                st.markdown("#### Best Performers")
+                col1, col2, col3 = st.columns(3)
+
+                with col1:
+                    best_score = comparison.get('best_avg_score', {})
+                    st.success(f"**Best Score**: {best_score.get('embedding', 'N/A')}")
+
+                with col2:
+                    best_div = comparison.get('best_diversity', {})
+                    st.success(f"**Best Diversity**: {best_div.get('embedding', 'N/A')}")
+
+                with col3:
+                    best_lat = comparison.get('best_latency', {})
+                    st.success(f"**Best Latency**: {best_lat.get('embedding', 'N/A')}")
+
+    # LLM Reasoning Examples
+    if 'retrieval' in data:
+        st.markdown("### LLM Reasoning Examples")
+
+        patterns = data['retrieval'].get('patterns', [])
+        if patterns and len(patterns) > 0:
+            pattern = patterns[0]  # Show first pattern
+
+            with st.expander(f"🔍 {pattern.get('name', 'Pattern')} - Reasoning"):
+                reasoning = pattern.get('reasoning', 'No reasoning available')
+                st.info(reasoning)
+
+                st.markdown("**Score Breakdown:**")
+                col1, col2 = st.columns(2)
+                with col1:
+                    st.metric("Overall Score", f"{pattern.get('score', 0):.3f}")
+                with col2:
+                    st.metric("Problem Type", pattern.get('problem_type', 'N/A'))
+
+
 def main():
     """Main dashboard application"""
 
@@ -653,7 +789,8 @@ def main():
             "🔍 Retrieval",
             "🔗 Composition",
             "🧠 Behavioral Analysis",
-            "🧪 Experiments"
+            "🧪 Experiments",
+            "🤖 LLM Integration"
         ]
     )
 
@@ -685,6 +822,8 @@ def main():
         show_behavioral_page(data)
     elif page == "🧪 Experiments":
         show_experiments_page(data)
+    elif page == "🤖 LLM Integration":
+        show_llm_page(data)
 
     # Footer
     st.sidebar.markdown("---")

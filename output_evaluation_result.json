@@ -4,30 +4,9 @@
     {
       "type": "missing_component",
       "severity": "high",
-      "description": "Missing components from patterns: Protected Service, Fallback Handler, State Machine (Closed/Open/Half-Open), Max Attempts Counter, Circuit Breaker, Retry Logic, Protected Operation, Backoff Strategy",
+      "description": "Missing components from patterns: Circuit Breaker, Retry Logic, Protected Service, Fallback Handler, Backoff Strategy, State Machine (Closed/Open/Half-Open), Protected Operation, Max Attempts Counter",
       "component": null,
       "suggestion": "Ensure all pattern components are represented in the design"
-    },
-    {
-      "type": "constraint_violation",
-      "severity": "high",
-      "description": "Pattern 'Circuit Breaker Pattern' constraint may not be addressed: Must define threshold for opening circuit",
-      "component": "circuit_breaker",
-      "suggestion": "Verify constraint is satisfied in implementation"
-    },
-    {
-      "type": "constraint_violation",
-      "severity": "high",
-      "description": "Pattern 'Circuit Breaker Pattern' constraint may not be addressed: Must define timeout for half-open state",
-      "component": "circuit_breaker",
-      "suggestion": "Verify constraint is satisfied in implementation"
-    },
-    {
-      "type": "constraint_violation",
-      "severity": "high",
-      "description": "Pattern 'Circuit Breaker Pattern' constraint may not be addressed: State transitions must be atomic",
-      "component": "circuit_breaker",
-      "suggestion": "Verify constraint is satisfied in implementation"
     },
     {
       "type": "constraint_violation",
@@ -58,9 +37,30 @@
       "suggestion": "Verify constraint is satisfied in implementation"
     },
     {
+      "type": "constraint_violation",
+      "severity": "high",
+      "description": "Pattern 'Circuit Breaker Pattern' constraint may not be addressed: Must define threshold for opening circuit",
+      "component": "circuit_breaker",
+      "suggestion": "Verify constraint is satisfied in implementation"
+    },
+    {
+      "type": "constraint_violation",
+      "severity": "high",
+      "description": "Pattern 'Circuit Breaker Pattern' constraint may not be addressed: Must define timeout for half-open state",
+      "component": "circuit_breaker",
+      "suggestion": "Verify constraint is satisfied in implementation"
+    },
+    {
+      "type": "constraint_violation",
+      "severity": "high",
+      "description": "Pattern 'Circuit Breaker Pattern' constraint may not be addressed: State transitions must be atomic",
+      "component": "circuit_breaker",
+      "suggestion": "Verify constraint is satisfied in implementation"
+    },
+    {
       "type": "known_failure_mode",
       "severity": "medium",
-      "description": "'Circuit Breaker Pattern' failure mode: False positives: circuit opens due to temporary issues",
+      "description": "'Retry with Exponential Backoff' failure mode: Excessive retries overwhelm failing service",
       "component": null,
       "suggestion": "Consider mitigation strategies for known failure modes"
     }
