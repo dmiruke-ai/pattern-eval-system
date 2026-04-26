@@ -1,10 +1,62 @@
 # Documentation
 
-Complete documentation for the Pattern Interpretability Dashboard.
+Complete documentation for the Pattern Interpretability Dashboard and AI Interpretability concepts.
 
 ## Files
 
-### 1. DASHBOARD_USER_GUIDE.md
+### 1. INTERPRETABILITY_INTRO.md
+**Format**: Markdown
+**Size**: ~12 KB
+**Pages**: ~10 pages (when converted)
+
+**Beginner-friendly introduction covering**:
+- What interpretability is and why it matters
+- Behavioral vs mechanistic analysis explained simply
+- Real-world examples with step-by-step walkthroughs
+- How to interpret common metrics
+- Quick reference tables and troubleshooting
+- No technical background required
+
+**Best For**:
+- First-time users
+- Understanding core concepts
+- Quick reference guide
+- Learning what interpretability reveals
+- Non-technical stakeholders
+
+**Open in**:
+- Any text editor
+- Markdown viewer
+- GitHub web interface
+
+---
+
+### 2. INTERPRETABILITY_INTRO.pdf
+**Format**: PDF
+**Size**: ~65 KB
+**Pages**: ~10 pages
+
+**Simple introduction with**:
+- Professional formatting
+- Table of contents (clickable)
+- Section numbering
+- Easy-to-read tables
+- Accessible language
+
+**Best For**:
+- Printing for team meetings
+- Offline reading
+- Sharing with non-technical users
+- Quick reference printout
+
+**Open in**:
+- Adobe Reader
+- Any PDF viewer
+- Web browser
+
+---
+
+### 3. DASHBOARD_USER_GUIDE.md
 **Format**: Markdown
 **Size**: ~35 KB
 **Pages**: ~40 pages (when converted)
@@ -30,7 +82,7 @@ Complete documentation for the Pattern Interpretability Dashboard.
 
 ---
 
-### 2. DASHBOARD_USER_GUIDE.pdf
+### 4. DASHBOARD_USER_GUIDE.pdf
 **Format**: PDF
 **Size**: ~106 KB
 **Pages**: ~40 pages
@@ -59,6 +111,35 @@ Complete documentation for the Pattern Interpretability Dashboard.
 
 ## Quick Access
 
+### Interpretability Introduction
+
+**Markdown**:
+```bash
+# Read in terminal
+cat docs/INTERPRETABILITY_INTRO.md
+
+# Open in editor
+nano docs/INTERPRETABILITY_INTRO.md
+vim docs/INTERPRETABILITY_INTRO.md
+
+# View on GitHub
+https://github.com/mirdattamir/pattern-eval-system/blob/master/docs/INTERPRETABILITY_INTRO.md
+```
+
+**PDF**:
+```bash
+# Open PDF (Linux)
+xdg-open docs/INTERPRETABILITY_INTRO.pdf
+
+# Open PDF (macOS)
+open docs/INTERPRETABILITY_INTRO.pdf
+
+# Copy to Downloads
+cp docs/INTERPRETABILITY_INTRO.pdf ~/Downloads/
+```
+
+### Dashboard User Guide
+
 **Markdown**:
 ```bash
 # Read in terminal
@@ -86,12 +167,33 @@ cp docs/DASHBOARD_USER_GUIDE.pdf ~/Downloads/
 
 ---
 
-## Regenerating PDF
+## Regenerating PDFs
 
-If you update the Markdown file:
+If you update the Markdown files:
 
+### Interpretability Introduction
 ```bash
-# Regenerate PDF
+# Regenerate interpretability intro PDF
+pandoc docs/INTERPRETABILITY_INTRO.md \
+  -o docs/INTERPRETABILITY_INTRO.pdf \
+  --pdf-engine=xelatex \
+  --toc \
+  --toc-depth=2 \
+  --number-sections \
+  -V geometry:margin=1in \
+  -V fontsize=11pt \
+  -V documentclass=article \
+  -V colorlinks=true \
+  -V linkcolor=blue \
+  -V urlcolor=blue \
+  --metadata title="Understanding AI Interpretability - A Simple Guide" \
+  --metadata author="Pattern-Eval-System Team" \
+  --metadata date="$(date +%Y-%m-%d)"
+```
+
+### Dashboard User Guide
+```bash
+# Regenerate dashboard guide PDF
 pandoc docs/DASHBOARD_USER_GUIDE.md \
   -o docs/DASHBOARD_USER_GUIDE.pdf \
   --pdf-engine=xelatex \
@@ -120,9 +222,52 @@ sudo apt-get install pandoc texlive-xetex
 
 ---
 
-## Table of Contents
+## Document Contents
 
-The user guide covers:
+### Interpretability Introduction Guide
+
+The beginner-friendly introduction covers:
+
+#### 1. What is Interpretability? (Pages 1-2)
+- Definition and purpose
+- Why it matters
+- Trust, safety, and better results
+
+#### 2. The Two Main Approaches (Pages 2-4)
+- Behavioral analysis explained
+- Mechanistic analysis explained
+- When to use each
+
+#### 3. Real-World Example (Pages 4-6)
+- Complete walkthrough
+- What interpretability reveals
+- Step-by-step decision process
+
+#### 4. How to Use This Information (Pages 6-7)
+- Green, yellow, and red flags
+- When to take action
+- Problem identification
+
+#### 5. Quick Reference (Page 7)
+- Metrics table
+- Good/warning/bad ranges
+- At-a-glance assessment
+
+#### 6. Common Questions (Pages 8-9)
+- FAQ for beginners
+- Practical advice
+- Getting started tips
+
+#### 7. Next Steps (Pages 9-10)
+- Running first analysis
+- Exploring the dashboard
+- Taking action on findings
+
+---
+
+### Dashboard User Guide
+
+The comprehensive technical guide covers:
 
 ### 1. Introduction (Pages 1-3)
 - What is the dashboard
@@ -187,6 +332,25 @@ The user guide covers:
 
 ## Document Statistics
 
+### Interpretability Introduction
+
+**Markdown Version**:
+- Lines: ~350
+- Words: ~3,500
+- Characters: ~12,000
+- Code blocks: 5+
+- Tables: 1
+- Sections: 20+
+
+**PDF Version**:
+- Pages: ~10
+- Size: 65 KB
+- Table of Contents: Yes
+- Numbered Sections: Yes
+- Hyperlinks: Active
+
+### Dashboard User Guide
+
 **Markdown Version**:
 - Lines: ~1,100
 - Words: ~12,000
@@ -208,10 +372,13 @@ The user guide covers:
 
 To improve the documentation:
 
-1. Edit `DASHBOARD_USER_GUIDE.md`
-2. Regenerate PDF with command above
+1. Edit the relevant Markdown file:
+   - `INTERPRETABILITY_INTRO.md` for beginner guide
+   - `DASHBOARD_USER_GUIDE.md` for technical guide
+2. Regenerate PDF with command from "Regenerating PDFs" section
 3. Test both versions
-4. Commit changes
+4. Update `README.md` if needed
+5. Commit changes
 
 ---
 
@@ -221,5 +388,5 @@ Part of the Pattern-Eval-System project.
 
 ---
 
-**Last Updated**: April 25, 2026
-**Version**: 1.0
+**Last Updated**: April 26, 2026
+**Version**: 1.1
