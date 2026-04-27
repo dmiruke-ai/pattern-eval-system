@@ -8,6 +8,7 @@ Uses subprocess to execute claude commands and parse responses.
 import logging
 import subprocess
 import shutil
+import time
 from typing import Optional
 
 from llm.base_client import BaseLLMClient, LLMResponse, LLMConfig
@@ -22,7 +23,7 @@ class ClaudeCliClient(BaseLLMClient):
     Client for Claude Code CLI.
 
     Executes claude commands via subprocess:
-    `claude --message "your prompt here"`
+    `claude -p "your prompt here"`
     """
 
     def __init__(self, config: LLMConfig):
@@ -52,43 +53,46 @@ class ClaudeCliClient(BaseLLMClient):
             raise RuntimeError("claude CLI not found. Install Claude Code CLI.")
 
         # Measure latency
-        with self._measure_latency() as timer:
-            try:
-                # Call claude CLI
-                result = subprocess.run(
-                    ['claude', '--message', prompt],
-                    capture_output=True,
-                    text=True,
-                    timeout=self.config.timeout
-                )
+        start_time = time.time()
+        try:
+            # Call claude CLI with -p flag for non-interactive output
+            result = subprocess.run(
+                ['claude', '-p', prompt],
+                capture_output=True,
+                text=True,
+                timeout=self.config.timeout
+            )
 
-                if result.returncode != 0:
-                    error_msg = result.stderr or "Unknown error"
-                    logger.error(f"Claude CLI error: {error_msg}")
-                    raise RuntimeError(f"Claude CLI failed: {error_msg}")
+            # Calculate latency
+            latency_ms = (time.time() - start_time) * 1000
 
-                # Extract content from stdout
-                content = result.stdout.strip()
+            if result.returncode != 0:
+                error_msg = result.stderr or "Unknown error"
+                logger.error(f"Claude CLI error: {error_msg}")
+                raise RuntimeError(f"Claude CLI failed: {error_msg}")
 
-                return LLMResponse(
-                    content=content,
-                    model=self.config.model,
-                    tokens_used=None,  # CLI doesn't provide token count
-                    latency_ms=timer.latency_ms,
-                    cached=False,
-                    metadata={
-                        'provider': 'claude_cli',
-                        'returncode': result.returncode
-                    }
-                )
+            # Extract content from stdout
+            content = result.stdout.strip()
 
-            except subprocess.TimeoutExpired:
-                logger.error(f"Claude CLI timeout after {self.config.timeout}s")
-                raise RuntimeError(f"Claude CLI timeout ({self.config.timeout}s)")
+            return LLMResponse(
+                content=content,
+                model=self.config.model,
+                tokens_used=None,  # CLI doesn't provide token count
+                latency_ms=latency_ms,
+                cached=False,
+                metadata={
+                    'provider': 'claude_cli',
+                    'returncode': result.returncode
+                }
+            )
 
-            except Exception as e:
-                logger.error(f"Claude CLI generation failed: {e}")
-                raise
+        except subprocess.TimeoutExpired:
+            logger.error(f"Claude CLI timeout after {self.config.timeout}s")
+            raise RuntimeError(f"Claude CLI timeout ({self.config.timeout}s)")
+
+        except Exception as e:
+            logger.error(f"Claude CLI generation failed: {e}")
+            raise
 
     def is_available(self) -> bool:
         """

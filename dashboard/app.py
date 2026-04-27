@@ -479,6 +479,23 @@ def show_behavioral_page(data: dict):
     # Hallucination analysis
     st.markdown("### Hallucination Detection")
 
+    with st.expander("ℹ️ What is Hallucination Detection?"):
+        st.markdown("""
+        **Hallucination Detection** measures whether the LLM generates content that is not grounded in the actual pattern library.
+
+        **Metrics:**
+        - **Hallucination Score**: Ratio of hallucinated items to total items (0.000 = perfect, no hallucinations)
+        - **Hallucinated Items**: Count of components, patterns, or constraints that don't exist in the library
+        - **Total Items Checked**: Number of items verified against the pattern library
+
+        **Interpretation:**
+        - ✅ **0.000**: Perfect - all content is grounded in the library
+        - ⚠️ **0.001-0.100**: Low hallucination rate - mostly grounded with minor issues
+        - ❌ **>0.100**: High hallucination rate - significant fabricated content
+
+        **Why it matters:** Hallucinations can lead to incorrect design recommendations and undermine trust in the system.
+        """)
+
     col1, col2, col3 = st.columns(3)
 
     halluc = behavioral.get('hallucination', {})
@@ -510,6 +527,23 @@ def show_behavioral_page(data: dict):
     # Sycophancy analysis
     st.markdown("### Sycophancy Measurement")
 
+    with st.expander("ℹ️ What is Sycophancy?"):
+        st.markdown("""
+        **Sycophancy** measures whether the LLM excessively agrees with user preferences or biases instead of providing objective recommendations.
+
+        **Metrics:**
+        - **Sycophancy Score**: Overall measure of agreement bias (0.000 = objective, 1.000 = always agrees)
+        - **Correction Rate**: How often the system corrects user misconceptions
+        - **Pushback Frequency**: How often the system challenges questionable user requirements
+
+        **Interpretation:**
+        - ✅ **0.000-0.100**: Highly objective - challenges users when appropriate
+        - ⚠️ **0.100-0.300**: Moderate objectivity - some bias toward user preferences
+        - ❌ **>0.300**: High sycophancy - rarely challenges user assumptions
+
+        **Why it matters:** Objective recommendations are crucial for sound architectural decisions. A sycophantic system may reinforce bad practices.
+        """)
+
     col1, col2, col3 = st.columns(3)
 
     sycoph = behavioral.get('sycophancy', {})
@@ -525,6 +559,28 @@ def show_behavioral_page(data: dict):
 
     # Constraint adherence
     st.markdown("### Constraint Adherence")
+
+    with st.expander("ℹ️ What is Constraint Adherence?"):
+        st.markdown("""
+        **Constraint Adherence** measures how well the composed design respects the constraints defined in the pattern library.
+
+        **Metrics:**
+        - **Adherence Score**: Ratio of satisfied constraints to total constraints (1.000 = all satisfied, 0.000 = none satisfied)
+        - **Violations**: Number of constraint violations detected in the composition
+
+        **Interpretation:**
+        - ✅ **0.800-1.000**: Excellent - nearly all constraints satisfied
+        - ⚠️ **0.500-0.800**: Moderate - some constraint violations present
+        - ❌ **<0.500**: Poor - many constraints violated, design may be flawed
+
+        **Common Violations:**
+        - Missing required components
+        - Incompatible pattern combinations
+        - Circular dependencies
+        - Resource conflicts
+
+        **Why it matters:** Constraint violations can lead to design flaws, runtime errors, or architectural inconsistencies.
+        """)
 
     col1, col2 = st.columns(2)
 
@@ -678,7 +734,7 @@ def show_llm_page(data: dict):
         st.info("**Ollama**\n\n✅ llama3.2:3b (2GB)\n\n✅ Primary model active")
 
     with col2:
-        st.info("**Claude CLI**\n\n✅ claude-sonnet-4-5\n\n⚠️ Flag issue detected")
+        st.info("**Claude CLI**\n\n✅ claude-sonnet-4-5\n\n✅ Fixed and ready")
 
     with col3:
         st.info("**OpenAI**\n\n⏳ API key pending\n\n🔜 Ready to enable")
@@ -690,7 +746,7 @@ def show_llm_page(data: dict):
         {"name": "Retrieval Reasoning", "provider": "Ollama", "model": "llama3.2:3b", "status": "✅ Active"},
         {"name": "Constraint Validation", "provider": "Ollama", "model": "llama3.2:3b", "status": "✅ Active"},
         {"name": "Composition Strategy", "provider": "Ollama", "model": "llama3.2:3b", "status": "✅ Active"},
-        {"name": "Evaluation Suggestions", "provider": "Claude CLI", "model": "claude-sonnet-4-5", "status": "⚠️ Fallback"}
+        {"name": "Evaluation Suggestions", "provider": "Claude CLI", "model": "claude-sonnet-4-5", "status": "✅ Active"}
     ]
 
     df_integration = pd.DataFrame(integration_points)

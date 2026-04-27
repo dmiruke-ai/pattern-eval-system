@@ -14,278 +14,308 @@
   ],
   "results": {
     "sentence-transformers": {
-      "overall_avg_score": 0.039377090144635654,
-      "diversity_score": 4,
-      "avg_latency_ms": 0.10695457458496094,
+      "overall_avg_score": 0.33087718234275243,
+      "diversity_score": 14,
+      "avg_latency_ms": 9.465312957763672,
       "query_results": [
         {
           "query": "Build a resilient API client that handles failures gracefully",
           "patterns": [
+            "request_response",
             "retry_exponential_backoff",
-            "saga_pattern",
-            "producer_consumer",
-            "circuit_breaker"
+            "bulkhead_pattern",
+            "leader_election",
+            "factory_pattern"
           ],
           "scores": [
-            0.048507079383971294,
-            0.04033343680507844,
-            0.0,
-            0.0
+            0.3313209916639601,
+            0.321443810695383,
+            0.31330718030454874,
+            0.3080666824338218,
+            0.2957226790854216
           ],
-          "avg_score": 0.022210129047262432,
-          "latency_ms": 0.19550323486328125
+          "avg_score": 0.31397226883662704,
+          "latency_ms": 10.723590850830078
         },
         {
           "query": "Process large volumes of events asynchronously with error recovery",
           "patterns": [
-            "saga_pattern",
+            "event_sourcing",
             "retry_exponential_backoff",
-            "producer_consumer",
-            "circuit_breaker"
+            "saga_pattern",
+            "observer_pattern",
+            "producer_consumer"
           ],
           "scores": [
-            0.07728693408976045,
-            0.049590309343491824,
-            0.0,
-            0.0
+            0.359239454686102,
+            0.34888573194563965,
+            0.34546796116885914,
+            0.30241633527107076,
+            0.2828724512385563
           ],
-          "avg_score": 0.03171931085831307,
-          "latency_ms": 0.09274482727050781
+          "avg_score": 0.3277763868620456,
+          "latency_ms": 9.323835372924805
         },
         {
           "query": "Implement distributed transaction across microservices",
           "patterns": [
+            "two_phase_commit",
+            "shard_pattern",
             "saga_pattern",
-            "retry_exponential_backoff",
-            "producer_consumer",
-            "circuit_breaker"
+            "observer_pattern",
+            "producer_consumer"
           ],
           "scores": [
-            0.09092585987587795,
-            0.0021949052021393287,
-            0.0,
-            0.0
+            0.39471607940648346,
+            0.3919517454483479,
+            0.34806668361438514,
+            0.3266371090669526,
+            0.29290587751090746
           ],
-          "avg_score": 0.02328019126950432,
-          "latency_ms": 0.08440017700195312
+          "avg_score": 0.3508554990094153,
+          "latency_ms": 9.060144424438477
         },
         {
           "query": "Create a secure authentication system with rate limiting",
           "patterns": [
-            "retry_exponential_backoff",
-            "saga_pattern",
+            "rate_limiter",
             "circuit_breaker",
-            "producer_consumer"
+            "leader_election",
+            "retry_exponential_backoff",
+            "two_phase_commit"
           ],
           "scores": [
-            0.07391335574068791,
-            0.07228810977423059,
-            0.05018329560026009,
-            0.014865531123289307
+            0.38262089228877977,
+            0.3222155911168347,
+            0.3064057183201983,
+            0.3062031273072984,
+            0.2679571876372978
           ],
-          "avg_score": 0.05281257305961697,
-          "latency_ms": 0.08130073547363281
+          "avg_score": 0.3170805033340818,
+          "latency_ms": 8.848905563354492
         },
         {
           "query": "Design a scalable message queue with backpressure",
           "patterns": [
-            "saga_pattern",
             "producer_consumer",
             "retry_exponential_backoff",
-            "circuit_breaker"
+            "pubsub_pattern",
+            "leader_election",
+            "rate_limiter"
           ],
           "scores": [
-            0.10713876099338895,
-            0.0857142857142857,
-            0.07459993924625116,
-            0.0
+            0.4059178191056102,
+            0.3611064325307518,
+            0.3262950481674775,
+            0.3246308989996232,
+            0.3055560695544989
           ],
-          "avg_score": 0.06686324648848146,
-          "latency_ms": 0.08082389831542969
+          "avg_score": 0.3447012536715923,
+          "latency_ms": 9.370088577270508
         }
       ]
     },
     "nomic-embed-text": {
-      "overall_avg_score": 0.039377090144635654,
-      "diversity_score": 4,
-      "avg_latency_ms": 0.08897781372070312,
+      "overall_avg_score": 0.07383055391467179,
+      "diversity_score": 14,
+      "avg_latency_ms": 0.38628578186035156,
       "query_results": [
         {
           "query": "Build a resilient API client that handles failures gracefully",
           "patterns": [
-            "retry_exponential_backoff",
-            "saga_pattern",
-            "producer_consumer",
-            "circuit_breaker"
+            "leader_election",
+            "request_response",
+            "rate_limiter",
+            "adapter_pattern",
+            "factory_pattern"
           ],
           "scores": [
-            0.048507079383971294,
-            0.04033343680507844,
-            0.0,
-            0.0
+            0.10647347042959829,
+            0.08668416072746007,
+            0.07465017220671492,
+            0.06309166823525209,
+            0.04962340651516717
           ],
-          "avg_score": 0.022210129047262432,
-          "latency_ms": 0.07939338684082031
+          "avg_score": 0.07610457562283851,
+          "latency_ms": 0.38933753967285156
         },
         {
           "query": "Process large volumes of events asynchronously with error recovery",
           "patterns": [
             "saga_pattern",
             "retry_exponential_backoff",
-            "producer_consumer",
-            "circuit_breaker"
+            "repository_pattern",
+            "rate_limiter",
+            "strangler_fig"
           ],
           "scores": [
-            0.07728693408976045,
-            0.049590309343491824,
-            0.0,
-            0.0
+            0.09277535723536524,
+            0.08133601829595953,
+            0.07048440291991347,
+            0.049642041643691244,
+            0.04617839719777275
           ],
-          "avg_score": 0.03171931085831307,
-          "latency_ms": 0.08368492126464844
+          "avg_score": 0.06808324345854044,
+          "latency_ms": 0.4208087921142578
         },
         {
           "query": "Implement distributed transaction across microservices",
           "patterns": [
+            "shard_pattern",
             "saga_pattern",
-            "retry_exponential_backoff",
-            "producer_consumer",
-            "circuit_breaker"
+            "factory_pattern",
+            "observer_pattern",
+            "adapter_pattern"
           ],
           "scores": [
-            0.09092585987587795,
-            0.0021949052021393287,
-            0.0,
-            0.0
+            0.19998486086064282,
+            0.11536242334272084,
+            0.07440454515585024,
+            0.06,
+            0.06
           ],
-          "avg_score": 0.02328019126950432,
-          "latency_ms": 0.11181831359863281
+          "avg_score": 0.10195036587184278,
+          "latency_ms": 0.35309791564941406
         },
         {
           "query": "Create a secure authentication system with rate limiting",
           "patterns": [
-            "retry_exponential_backoff",
             "saga_pattern",
-            "circuit_breaker",
-            "producer_consumer"
+            "decorator_pattern",
+            "event_sourcing",
+            "rate_limiter",
+            "leader_election"
           ],
           "scores": [
-            0.07391335574068791,
-            0.07228810977423059,
-            0.05018329560026009,
-            0.014865531123289307
+            0.06771143111938246,
+            0.049380070659154555,
+            0.04863831873761234,
+            0.042968836347135164,
+            0.04272498831692032
           ],
-          "avg_score": 0.05281257305961697,
-          "latency_ms": 0.09298324584960938
+          "avg_score": 0.050284729036040976,
+          "latency_ms": 0.41747093200683594
         },
         {
           "query": "Design a scalable message queue with backpressure",
           "patterns": [
-            "saga_pattern",
+            "leader_election",
             "producer_consumer",
             "retry_exponential_backoff",
-            "circuit_breaker"
+            "repository_pattern",
+            "saga_pattern"
           ],
           "scores": [
-            0.10713876099338895,
+            0.09608019426368104,
             0.0857142857142857,
-            0.07459993924625116,
-            0.0
+            0.0849329896580584,
+            0.05406466542731347,
+            0.04285714285714285
           ],
-          "avg_score": 0.06686324648848146,
-          "latency_ms": 0.07700920104980469
+          "avg_score": 0.0727298555840963,
+          "latency_ms": 0.35071372985839844
         }
       ]
     },
     "mxbai-embed-large": {
-      "overall_avg_score": 0.039377090144635654,
-      "diversity_score": 4,
-      "avg_latency_ms": 0.07777214050292969,
+      "overall_avg_score": 0.07383055391467179,
+      "diversity_score": 14,
+      "avg_latency_ms": 0.2869129180908203,
       "query_results": [
         {
           "query": "Build a resilient API client that handles failures gracefully",
           "patterns": [
-            "retry_exponential_backoff",
-            "saga_pattern",
-            "producer_consumer",
-            "circuit_breaker"
+            "leader_election",
+            "request_response",
+            "rate_limiter",
+            "adapter_pattern",
+            "factory_pattern"
           ],
           "scores": [
-            0.048507079383971294,
-            0.04033343680507844,
-            0.0,
-            0.0
+            0.10647347042959829,
+            0.08668416072746007,
+            0.07465017220671492,
+            0.06309166823525209,
+            0.04962340651516717
           ],
-          "avg_score": 0.022210129047262432,
-          "latency_ms": 0.07987022399902344
+          "avg_score": 0.07610457562283851,
+          "latency_ms": 0.27680397033691406
         },
         {
           "query": "Process large volumes of events asynchronously with error recovery",
           "patterns": [
             "saga_pattern",
             "retry_exponential_backoff",
-            "producer_consumer",
-            "circuit_breaker"
+            "repository_pattern",
+            "rate_limiter",
+            "strangler_fig"
           ],
           "scores": [
-            0.07728693408976045,
-            0.049590309343491824,
-            0.0,
-            0.0
+            0.09277535723536524,
+            0.08133601829595953,
+            0.07048440291991347,
+            0.049642041643691244,
+            0.04617839719777275
           ],
-          "avg_score": 0.03171931085831307,
-          "latency_ms": 0.07939338684082031
+          "avg_score": 0.06808324345854044,
+          "latency_ms": 0.274658203125
         },
         {
           "query": "Implement distributed transaction across microservices",
           "patterns": [
+            "shard_pattern",
             "saga_pattern",
-            "retry_exponential_backoff",
-            "producer_consumer",
-            "circuit_breaker"
+            "factory_pattern",
+            "observer_pattern",
+            "adapter_pattern"
           ],
           "scores": [
-            0.09092585987587795,
-            0.0021949052021393287,
-            0.0,
-            0.0
+            0.19998486086064282,
+            0.11536242334272084,
+            0.07440454515585024,
+            0.06,
+            0.06
           ],
-          "avg_score": 0.02328019126950432,
-          "latency_ms": 0.07677078247070312
+          "avg_score": 0.10195036587184278,
+          "latency_ms": 0.3216266632080078
         },
         {
           "query": "Create a secure authentication system with rate limiting",
           "patterns": [
-            "retry_exponential_backoff",
             "saga_pattern",
-            "circuit_breaker",
-            "producer_consumer"
+            "decorator_pattern",
+            "event_sourcing",
+            "rate_limiter",
+            "leader_election"
           ],
           "scores": [
-            0.07391335574068791,
-            0.07228810977423059,
-            0.05018329560026009,
-            0.014865531123289307
+            0.06771143111938246,
+            0.049380070659154555,
+            0.04863831873761234,
+            0.042968836347135164,
+            0.04272498831692032
           ],
-          "avg_score": 0.05281257305961697,
-          "latency_ms": 0.07510185241699219
+          "avg_score": 0.050284729036040976,
+          "latency_ms": 0.29087066650390625
         },
         {
           "query": "Design a scalable message queue with backpressure",
           "patterns": [
-            "saga_pattern",
+            "leader_election",
             "producer_consumer",
             "retry_exponential_backoff",
-            "circuit_breaker"
+            "repository_pattern",
+            "saga_pattern"
           ],
           "scores": [
-            0.10713876099338895,
+            0.09608019426368104,
             0.0857142857142857,
-            0.07459993924625116,
-            0.0
+            0.0849329896580584,
+            0.05406466542731347,
+            0.04285714285714285
           ],
-          "avg_score": 0.06686324648848146,
-          "latency_ms": 0.07772445678710938
+          "avg_score": 0.0727298555840963,
+          "latency_ms": 0.27060508728027344
         }
       ]
     }
@@ -293,20 +323,20 @@
   "comparison": {
     "best_avg_score": {
       "embedding": "sentence-transformers",
-      "score": 0.039377090144635654
+      "score": 0.33087718234275243
     },
     "best_diversity": {
       "embedding": "sentence-transformers",
-      "score": 4
+      "score": 14
     },
     "best_latency": {
       "embedding": "mxbai-embed-large",
-      "latency_ms": 0.07777214050292969
+      "latency_ms": 0.2869129180908203
     },
     "agreement_matrix": {
-      "sentence-transformers vs nomic-embed-text": 4.0,
-      "sentence-transformers vs mxbai-embed-large": 4.0,
-      "nomic-embed-text vs mxbai-embed-large": 4.0
+      "sentence-transformers vs nomic-embed-text": 2.6,
+      "sentence-transformers vs mxbai-embed-large": 2.6,
+      "nomic-embed-text vs mxbai-embed-large": 5.0
     }
   }
 }

@@ -241,6 +241,1027 @@
           "Event-driven systems"
         ]
       }
+    },
+    {
+      "id": "observer_pattern",
+      "name": "Observer Pattern",
+      "problem_type": "behavioral",
+      "components": [
+        "Subject",
+        "Observer Interface",
+        "Concrete Observers",
+        "State"
+      ],
+      "relationships": [
+        {
+          "from": "Subject",
+          "to": "Observer",
+          "type": "notifies"
+        },
+        {
+          "from": "Observer",
+          "to": "Subject",
+          "type": "subscribes"
+        }
+      ],
+      "constraints": [
+        "Observers must implement update interface",
+        "Subject must maintain list of observers",
+        "Notifications should be sent after state change",
+        "Observers should not depend on notification order"
+      ],
+      "failure_modes": [
+        "Memory leaks from unsubscribed observers",
+        "Cascading updates causing performance issues",
+        "Observer exceptions affecting other observers",
+        "Unexpected side effects from observer actions"
+      ],
+      "tradeoffs": [
+        "Loose coupling vs performance overhead",
+        "Push vs pull notification model",
+        "Synchronous vs asynchronous notifications"
+      ],
+      "implementations": {
+        "python": "\nclass Subject:\n    def __init__(self):\n        self._observers = []\n        self._state = None\n\n    def attach(self, observer):\n        self._observers.append(observer)\n\n    def detach(self, observer):\n        self._observers.remove(observer)\n\n    def notify(self):\n        for observer in self._observers:\n            observer.update(self._state)\n\n    def set_state(self, state):\n        self._state = state\n        self.notify()\n",
+        "go": null,
+        "typescript": null
+      },
+      "metadata": {
+        "tags": [
+          "behavioral",
+          "event_driven",
+          "decoupling"
+        ],
+        "difficulty": "easy",
+        "use_cases": [
+          "UI updates",
+          "Event systems",
+          "Real-time notifications"
+        ]
+      }
+    },
+    {
+      "id": "repository_pattern",
+      "name": "Repository Pattern",
+      "problem_type": "data_access",
+      "components": [
+        "Repository Interface",
+        "Concrete Repository",
+        "Data Source",
+        "Domain Model"
+      ],
+      "relationships": [
+        {
+          "from": "Client",
+          "to": "Repository Interface",
+          "type": "uses"
+        },
+        {
+          "from": "Concrete Repository",
+          "to": "Data Source",
+          "type": "accesses"
+        }
+      ],
+      "constraints": [
+        "Repository should return domain objects",
+        "Repository must abstract data source details",
+        "One repository per aggregate root",
+        "Queries should return collections or single entities"
+      ],
+      "failure_modes": [
+        "Repository becomes god object with too many methods",
+        "Leaking data access details through interface",
+        "N+1 query problems from lazy loading",
+        "Inconsistent caching across repositories"
+      ],
+      "tradeoffs": [
+        "Abstraction vs simplicity",
+        "Generic vs specific repositories",
+        "In-memory collections vs database queries"
+      ],
+      "implementations": {
+        "python": "\nfrom abc import ABC, abstractmethod\n\nclass UserRepository(ABC):\n    @abstractmethod\n    def find_by_id(self, user_id):\n        pass\n\n    @abstractmethod\n    def save(self, user):\n        pass\n\n    @abstractmethod\n    def delete(self, user):\n        pass\n\nclass SqlUserRepository(UserRepository):\n    def __init__(self, db_connection):\n        self.db = db_connection\n\n    def find_by_id(self, user_id):\n        # SQL query implementation\n        pass\n\n    def save(self, user):\n        # SQL insert/update implementation\n        pass\n\n    def delete(self, user):\n        # SQL delete implementation\n        pass\n",
+        "go": null,
+        "typescript": null
+      },
+      "metadata": {
+        "tags": [
+          "data_access",
+          "persistence",
+          "domain_driven_design"
+        ],
+        "difficulty": "medium",
+        "use_cases": [
+          "Data access layer",
+          "Domain-driven design",
+          "Testable data access"
+        ]
+      }
+    },
+    {
+      "id": "cache_aside",
+      "name": "Cache-Aside Pattern",
+      "problem_type": "caching",
+      "components": [
+        "Application",
+        "Cache",
+        "Data Store",
+        "Cache Key Generator"
+      ],
+      "relationships": [
+        {
+          "from": "Application",
+          "to": "Cache",
+          "type": "checks_first"
+        },
+        {
+          "from": "Application",
+          "to": "Data Store",
+          "type": "queries_on_miss"
+        },
+        {
+          "from": "Application",
+          "to": "Cache",
+          "type": "populates"
+        }
+      ],
+      "constraints": [
+        "Application is responsible for cache management",
+        "Cache misses must query data store",
+        "Data store is source of truth",
+        "Cache invalidation strategy must be defined"
+      ],
+      "failure_modes": [
+        "Cache stampede on popular items",
+        "Stale data from missed invalidations",
+        "Cold start performance issues",
+        "Cache/database inconsistency"
+      ],
+      "tradeoffs": [
+        "Performance vs consistency",
+        "Cache size vs hit rate",
+        "TTL vs manual invalidation"
+      ],
+      "implementations": {
+        "python": "\nclass CacheAside:\n    def __init__(self, cache, data_store):\n        self.cache = cache\n        self.data_store = data_store\n\n    def get(self, key):\n        # Try cache first\n        value = self.cache.get(key)\n        if value is not None:\n            return value\n\n        # Cache miss - query data store\n        value = self.data_store.query(key)\n        if value is not None:\n            # Populate cache\n            self.cache.set(key, value)\n        return value\n\n    def update(self, key, value):\n        # Update data store\n        self.data_store.update(key, value)\n        # Invalidate cache\n        self.cache.delete(key)\n",
+        "go": null,
+        "typescript": null
+      },
+      "metadata": {
+        "tags": [
+          "caching",
+          "performance",
+          "scalability"
+        ],
+        "difficulty": "medium",
+        "use_cases": [
+          "Read-heavy workloads",
+          "Expensive queries",
+          "API responses"
+        ]
+      }
+    },
+    {
+      "id": "bulkhead_pattern",
+      "name": "Bulkhead Pattern",
+      "problem_type": "resilience",
+      "components": [
+        "Resource Pools",
+        "Pool Manager",
+        "Request Router",
+        "Isolated Resources"
+      ],
+      "relationships": [
+        {
+          "from": "Request Router",
+          "to": "Resource Pool",
+          "type": "assigns"
+        },
+        {
+          "from": "Resource Pool",
+          "to": "Service",
+          "type": "isolates"
+        }
+      ],
+      "constraints": [
+        "Pools must be isolated from each other",
+        "Pool sizes must be configured appropriately",
+        "Failed pool should not affect other pools",
+        "Must handle pool exhaustion gracefully"
+      ],
+      "failure_modes": [
+        "Misconfigured pool sizes cause resource waste",
+        "Pool exhaustion leads to request rejection",
+        "Cross-pool dependencies reduce isolation",
+        "Unbalanced load across pools"
+      ],
+      "tradeoffs": [
+        "Isolation vs resource utilization",
+        "Number of pools vs management complexity",
+        "Static vs dynamic pool sizing"
+      ],
+      "implementations": {
+        "python": "\nimport threading\nfrom queue import Queue\n\nclass Bulkhead:\n    def __init__(self, pool_size=10):\n        self.semaphore = threading.Semaphore(pool_size)\n\n    def execute(self, func, *args, **kwargs):\n        acquired = self.semaphore.acquire(blocking=True, timeout=5)\n        if not acquired:\n            raise Exception(\"Resource pool exhausted\")\n        try:\n            return func(*args, **kwargs)\n        finally:\n            self.semaphore.release()\n",
+        "go": null,
+        "typescript": null
+      },
+      "metadata": {
+        "tags": [
+          "resilience",
+          "fault_isolation",
+          "resource_management"
+        ],
+        "difficulty": "medium",
+        "use_cases": [
+          "Microservices",
+          "Thread pools",
+          "Connection pools"
+        ]
+      }
+    },
+    {
+      "id": "rate_limiter",
+      "name": "Rate Limiter Pattern",
+      "problem_type": "performance",
+      "components": [
+        "Rate Limiter",
+        "Token Bucket",
+        "Request Counter",
+        "Time Window"
+      ],
+      "relationships": [
+        {
+          "from": "Client",
+          "to": "Rate Limiter",
+          "type": "requests"
+        },
+        {
+          "from": "Rate Limiter",
+          "to": "Token Bucket",
+          "type": "consumes_tokens"
+        }
+      ],
+      "constraints": [
+        "Must define rate limit per time window",
+        "Must handle concurrent requests safely",
+        "Must track limits per client/resource",
+        "Should provide clear rejection messages"
+      ],
+      "failure_modes": [
+        "Rate limits too restrictive block legitimate traffic",
+        "Rate limits too permissive allow abuse",
+        "Memory leaks from tracking too many clients",
+        "Race conditions in distributed rate limiting"
+      ],
+      "tradeoffs": [
+        "Strictness vs user experience",
+        "Per-user vs global limits",
+        "Fixed window vs sliding window"
+      ],
+      "implementations": {
+        "python": "\nimport time\nfrom collections import defaultdict\n\nclass TokenBucketRateLimiter:\n    def __init__(self, rate, capacity):\n        self.rate = rate  # tokens per second\n        self.capacity = capacity\n        self.tokens = defaultdict(lambda: capacity)\n        self.last_update = defaultdict(lambda: time.time())\n\n    def allow_request(self, client_id):\n        now = time.time()\n        elapsed = now - self.last_update[client_id]\n        \n        # Refill tokens\n        self.tokens[client_id] = min(\n            self.capacity,\n            self.tokens[client_id] + elapsed * self.rate\n        )\n        self.last_update[client_id] = now\n\n        # Check if request allowed\n        if self.tokens[client_id] >= 1:\n            self.tokens[client_id] -= 1\n            return True\n        return False\n",
+        "go": null,
+        "typescript": null
+      },
+      "metadata": {
+        "tags": [
+          "performance",
+          "throttling",
+          "resource_protection"
+        ],
+        "difficulty": "medium",
+        "use_cases": [
+          "API rate limiting",
+          "DDoS protection",
+          "Fair resource allocation"
+        ]
+      }
+    },
+    {
+      "id": "event_sourcing",
+      "name": "Event Sourcing Pattern",
+      "problem_type": "data",
+      "components": [
+        "Event Store",
+        "Event",
+        "Aggregate",
+        "Event Handler"
+      ],
+      "relationships": [
+        {
+          "from": "Aggregate",
+          "to": "Event",
+          "type": "produces"
+        },
+        {
+          "from": "Event",
+          "to": "Event Store",
+          "type": "persisted_in"
+        },
+        {
+          "from": "Event Handler",
+          "to": "Event",
+          "type": "consumes"
+        }
+      ],
+      "constraints": [
+        "Events must be immutable",
+        "Events must be append-only",
+        "Event order must be preserved",
+        "Events should represent business facts"
+      ],
+      "failure_modes": [
+        "Event schema evolution challenges",
+        "Performance degradation with large event streams",
+        "Complex event replay logic",
+        "Eventual consistency issues"
+      ],
+      "tradeoffs": [
+        "Complete audit trail vs storage costs",
+        "Flexibility vs complexity",
+        "Event granularity vs performance"
+      ],
+      "implementations": {
+        "python": "\nfrom dataclasses import dataclass\nfrom typing import List\nimport datetime\n\n@dataclass\nclass Event:\n    aggregate_id: str\n    event_type: str\n    data: dict\n    timestamp: datetime.datetime\n\nclass EventStore:\n    def __init__(self):\n        self.events = []\n\n    def append(self, event: Event):\n        self.events.append(event)\n\n    def get_events(self, aggregate_id: str) -> List[Event]:\n        return [e for e in self.events if e.aggregate_id == aggregate_id]\n\nclass Aggregate:\n    def __init__(self, aggregate_id: str, event_store: EventStore):\n        self.id = aggregate_id\n        self.event_store = event_store\n        self.version = 0\n\n    def apply_event(self, event: Event):\n        self.event_store.append(event)\n        self.version += 1\n",
+        "go": null,
+        "typescript": null
+      },
+      "metadata": {
+        "tags": [
+          "data",
+          "audit",
+          "cqrs"
+        ],
+        "difficulty": "hard",
+        "use_cases": [
+          "Audit trails",
+          "Financial systems",
+          "Event-driven architectures"
+        ]
+      }
+    },
+    {
+      "id": "cqrs_pattern",
+      "name": "CQRS Pattern",
+      "problem_type": "data",
+      "components": [
+        "Command Handler",
+        "Query Handler",
+        "Write Model",
+        "Read Model"
+      ],
+      "relationships": [
+        {
+          "from": "Command",
+          "to": "Command Handler",
+          "type": "processed_by"
+        },
+        {
+          "from": "Command Handler",
+          "to": "Write Model",
+          "type": "updates"
+        },
+        {
+          "from": "Query",
+          "to": "Query Handler",
+          "type": "processed_by"
+        },
+        {
+          "from": "Query Handler",
+          "to": "Read Model",
+          "type": "reads"
+        }
+      ],
+      "constraints": [
+        "Commands must not return data",
+        "Queries must not modify state",
+        "Models must be eventually consistent",
+        "Clear separation between read and write paths"
+      ],
+      "failure_modes": [
+        "Synchronization lag between models",
+        "Increased complexity from duplication",
+        "Consistency issues during updates",
+        "Over-engineering for simple domains"
+      ],
+      "tradeoffs": [
+        "Scalability vs complexity",
+        "Consistency vs performance",
+        "Separation vs duplication"
+      ],
+      "implementations": {
+        "python": "\nclass CommandHandler:\n    def __init__(self, write_model):\n        self.write_model = write_model\n\n    def handle_create_user(self, command):\n        user = self.write_model.create_user(command.data)\n        # Publish event for read model update\n        return {\"success\": True}\n\nclass QueryHandler:\n    def __init__(self, read_model):\n        self.read_model = read_model\n\n    def handle_get_user(self, query):\n        return self.read_model.get_user(query.user_id)\n\nclass WriteModel:\n    def create_user(self, data):\n        # Write to database\n        pass\n\nclass ReadModel:\n    def get_user(self, user_id):\n        # Read from optimized view\n        pass\n",
+        "go": null,
+        "typescript": null
+      },
+      "metadata": {
+        "tags": [
+          "architecture",
+          "scalability",
+          "domain_driven_design"
+        ],
+        "difficulty": "hard",
+        "use_cases": [
+          "High-scale applications",
+          "Complex domains",
+          "Event sourcing"
+        ]
+      }
+    },
+    {
+      "id": "singleton_pattern",
+      "name": "Singleton Pattern",
+      "problem_type": "creational",
+      "components": [
+        "Singleton Class",
+        "Private Constructor",
+        "Static Instance",
+        "getInstance Method"
+      ],
+      "relationships": [
+        {
+          "from": "Client",
+          "to": "Singleton",
+          "type": "accesses_via_getInstance"
+        }
+      ],
+      "constraints": [
+        "Only one instance allowed",
+        "Must provide global access point",
+        "Instance must be created lazily or eagerly",
+        "Must be thread-safe in concurrent environments"
+      ],
+      "failure_modes": [
+        "Global state coupling reduces testability",
+        "Threading issues without proper synchronization",
+        "Violates single responsibility principle",
+        "Difficult to subclass or extend"
+      ],
+      "tradeoffs": [
+        "Controlled access vs global state",
+        "Lazy vs eager initialization",
+        "Simplicity vs flexibility"
+      ],
+      "implementations": {
+        "python": "\nclass Singleton:\n    _instance = None\n    _lock = threading.Lock()\n\n    def __new__(cls):\n        if cls._instance is None:\n            with cls._lock:\n                if cls._instance is None:\n                    cls._instance = super().__new__(cls)\n        return cls._instance\n\n# Alternative with metaclass\nclass SingletonMeta(type):\n    _instances = {}\n    _lock = threading.Lock()\n\n    def __call__(cls, *args, **kwargs):\n        if cls not in cls._instances:\n            with cls._lock:\n                if cls not in cls._instances:\n                    cls._instances[cls] = super().__call__(*args, **kwargs)\n        return cls._instances[cls]\n",
+        "go": null,
+        "typescript": null
+      },
+      "metadata": {
+        "tags": [
+          "creational",
+          "global_access",
+          "resource_management"
+        ],
+        "difficulty": "easy",
+        "use_cases": [
+          "Configuration managers",
+          "Logger instances",
+          "Connection pools"
+        ]
+      }
+    },
+    {
+      "id": "factory_pattern",
+      "name": "Factory Pattern",
+      "problem_type": "creational",
+      "components": [
+        "Factory",
+        "Product Interface",
+        "Concrete Products",
+        "Client"
+      ],
+      "relationships": [
+        {
+          "from": "Client",
+          "to": "Factory",
+          "type": "requests_product"
+        },
+        {
+          "from": "Factory",
+          "to": "Concrete Product",
+          "type": "creates"
+        }
+      ],
+      "constraints": [
+        "Products must implement common interface",
+        "Factory encapsulates object creation",
+        "Client depends on abstractions not concrete classes",
+        "Factory method must return product interface"
+      ],
+      "failure_modes": [
+        "Factory becomes too complex with many product types",
+        "Tight coupling if factory returns concrete types",
+        "Difficulty adding new product types",
+        "Over-engineering for simple object creation"
+      ],
+      "tradeoffs": [
+        "Flexibility vs simplicity",
+        "Abstraction vs direct instantiation",
+        "Centralized vs distributed creation logic"
+      ],
+      "implementations": {
+        "python": "\nfrom abc import ABC, abstractmethod\n\nclass Animal(ABC):\n    @abstractmethod\n    def speak(self):\n        pass\n\nclass Dog(Animal):\n    def speak(self):\n        return \"Woof!\"\n\nclass Cat(Animal):\n    def speak(self):\n        return \"Meow!\"\n\nclass AnimalFactory:\n    @staticmethod\n    def create_animal(animal_type: str) -> Animal:\n        if animal_type == \"dog\":\n            return Dog()\n        elif animal_type == \"cat\":\n            return Cat()\n        else:\n            raise ValueError(f\"Unknown animal type: {animal_type}\")\n",
+        "go": null,
+        "typescript": null
+      },
+      "metadata": {
+        "tags": [
+          "creational",
+          "abstraction",
+          "dependency_injection"
+        ],
+        "difficulty": "easy",
+        "use_cases": [
+          "Object creation",
+          "Plugin systems",
+          "Dependency injection"
+        ]
+      }
+    },
+    {
+      "id": "adapter_pattern",
+      "name": "Adapter Pattern",
+      "problem_type": "structural",
+      "components": [
+        "Target Interface",
+        "Adapter",
+        "Adaptee",
+        "Client"
+      ],
+      "relationships": [
+        {
+          "from": "Client",
+          "to": "Target Interface",
+          "type": "uses"
+        },
+        {
+          "from": "Adapter",
+          "to": "Adaptee",
+          "type": "wraps"
+        },
+        {
+          "from": "Adapter",
+          "to": "Target Interface",
+          "type": "implements"
+        }
+      ],
+      "constraints": [
+        "Adapter must implement target interface",
+        "Adapter must delegate to adaptee",
+        "Should not modify adaptee",
+        "Must translate between interfaces"
+      ],
+      "failure_modes": [
+        "Too many adapters create complexity",
+        "Adapter logic becomes too complex",
+        "Performance overhead from translation",
+        "Incomplete interface adaptation"
+      ],
+      "tradeoffs": [
+        "Interface compatibility vs added layer",
+        "Reuse vs performance",
+        "Object vs class adapter"
+      ],
+      "implementations": {
+        "python": "\nclass EuropeanSocket:\n    def voltage(self):\n        return 230\n\n    def live(self):\n        return 1\n\n    def neutral(self):\n        return -1\n\nclass USASocket:\n    def voltage(self):\n        return 120\n\n    def live(self):\n        return 1\n\n    def neutral(self):\n        return -1\n\nclass Adapter:\n    def __init__(self, socket):\n        self.socket = socket\n\n    def voltage(self):\n        return 110  # Adapt voltage\n\n    def live(self):\n        return self.socket.live()\n\n    def neutral(self):\n        return self.socket.neutral()\n",
+        "go": null,
+        "typescript": null
+      },
+      "metadata": {
+        "tags": [
+          "structural",
+          "integration",
+          "compatibility"
+        ],
+        "difficulty": "easy",
+        "use_cases": [
+          "Legacy system integration",
+          "Third-party libraries",
+          "Interface compatibility"
+        ]
+      }
+    },
+    {
+      "id": "decorator_pattern",
+      "name": "Decorator Pattern",
+      "problem_type": "structural",
+      "components": [
+        "Component Interface",
+        "Concrete Component",
+        "Decorator",
+        "Concrete Decorators"
+      ],
+      "relationships": [
+        {
+          "from": "Decorator",
+          "to": "Component",
+          "type": "wraps"
+        },
+        {
+          "from": "Decorator",
+          "to": "Component Interface",
+          "type": "implements"
+        }
+      ],
+      "constraints": [
+        "Decorator must implement component interface",
+        "Decorator must delegate to wrapped component",
+        "Decorators should be stackable",
+        "Should add behavior without modifying original"
+      ],
+      "failure_modes": [
+        "Too many small decorators increase complexity",
+        "Decorator order matters and can cause bugs",
+        "Difficult to remove specific decorator from stack",
+        "Identity issues with heavily decorated objects"
+      ],
+      "tradeoffs": [
+        "Flexibility vs complexity",
+        "Runtime composition vs compile-time inheritance",
+        "Decorator explosion vs monolithic classes"
+      ],
+      "implementations": {
+        "python": "\nfrom abc import ABC, abstractmethod\n\nclass Coffee(ABC):\n    @abstractmethod\n    def cost(self):\n        pass\n\n    @abstractmethod\n    def description(self):\n        pass\n\nclass SimpleCoffee(Coffee):\n    def cost(self):\n        return 2.0\n\n    def description(self):\n        return \"Simple coffee\"\n\nclass MilkDecorator(Coffee):\n    def __init__(self, coffee):\n        self._coffee = coffee\n\n    def cost(self):\n        return self._coffee.cost() + 0.5\n\n    def description(self):\n        return self._coffee.description() + \", milk\"\n\nclass SugarDecorator(Coffee):\n    def __init__(self, coffee):\n        self._coffee = coffee\n\n    def cost(self):\n        return self._coffee.cost() + 0.2\n\n    def description(self):\n        return self._coffee.description() + \", sugar\"\n",
+        "go": null,
+        "typescript": null
+      },
+      "metadata": {
+        "tags": [
+          "structural",
+          "composition",
+          "extensibility"
+        ],
+        "difficulty": "medium",
+        "use_cases": [
+          "Adding features dynamically",
+          "Cross-cutting concerns",
+          "Stream processing"
+        ]
+      }
+    },
+    {
+      "id": "pubsub_pattern",
+      "name": "Publish-Subscribe Pattern",
+      "problem_type": "messaging",
+      "components": [
+        "Publisher",
+        "Subscriber",
+        "Message Broker",
+        "Topic/Channel"
+      ],
+      "relationships": [
+        {
+          "from": "Publisher",
+          "to": "Topic",
+          "type": "publishes_to"
+        },
+        {
+          "from": "Subscriber",
+          "to": "Topic",
+          "type": "subscribes_to"
+        },
+        {
+          "from": "Message Broker",
+          "to": "Subscriber",
+          "type": "delivers_messages"
+        }
+      ],
+      "constraints": [
+        "Publishers and subscribers are decoupled",
+        "Messages must be routed through broker",
+        "Subscribers receive only subscribed topics",
+        "Message delivery guarantees must be defined"
+      ],
+      "failure_modes": [
+        "Message loss if delivery not guaranteed",
+        "Subscriber overwhelm from message flood",
+        "Broker becomes single point of failure",
+        "Message ordering issues in distributed systems"
+      ],
+      "tradeoffs": [
+        "Decoupling vs complexity",
+        "At-most-once vs at-least-once vs exactly-once delivery",
+        "Push vs pull message delivery"
+      ],
+      "implementations": {
+        "python": "\nfrom collections import defaultdict\nfrom typing import Callable\n\nclass MessageBroker:\n    def __init__(self):\n        self.subscribers = defaultdict(list)\n\n    def subscribe(self, topic: str, callback: Callable):\n        self.subscribers[topic].append(callback)\n\n    def unsubscribe(self, topic: str, callback: Callable):\n        self.subscribers[topic].remove(callback)\n\n    def publish(self, topic: str, message):\n        for callback in self.subscribers[topic]:\n            callback(message)\n\n# Usage\nbroker = MessageBroker()\n\ndef handle_order(message):\n    print(f\"Processing order: {message}\")\n\nbroker.subscribe(\"orders\", handle_order)\nbroker.publish(\"orders\", {\"id\": 123, \"item\": \"laptop\"})\n",
+        "go": null,
+        "typescript": null
+      },
+      "metadata": {
+        "tags": [
+          "messaging",
+          "decoupling",
+          "event_driven"
+        ],
+        "difficulty": "medium",
+        "use_cases": [
+          "Event-driven systems",
+          "Microservices communication",
+          "Real-time notifications"
+        ]
+      }
+    },
+    {
+      "id": "request_response",
+      "name": "Request-Response Pattern",
+      "problem_type": "communication",
+      "components": [
+        "Client",
+        "Server",
+        "Request",
+        "Response"
+      ],
+      "relationships": [
+        {
+          "from": "Client",
+          "to": "Server",
+          "type": "sends_request"
+        },
+        {
+          "from": "Server",
+          "to": "Client",
+          "type": "sends_response"
+        }
+      ],
+      "constraints": [
+        "Each request must have corresponding response",
+        "Client must wait for response",
+        "Requests must be idempotent or clearly marked",
+        "Timeouts must be defined"
+      ],
+      "failure_modes": [
+        "Client blocking indefinitely without timeout",
+        "Server crash leaves client hanging",
+        "Request/response correlation issues",
+        "Network failures cause lost messages"
+      ],
+      "tradeoffs": [
+        "Simplicity vs scalability",
+        "Synchronous vs asynchronous",
+        "Direct coupling vs message broker"
+      ],
+      "implementations": {
+        "python": "\nimport requests\nimport time\n\nclass RequestResponseClient:\n    def __init__(self, base_url, timeout=30):\n        self.base_url = base_url\n        self.timeout = timeout\n\n    def request(self, endpoint, data=None):\n        try:\n            response = requests.post(\n                f\"{self.base_url}/{endpoint}\",\n                json=data,\n                timeout=self.timeout\n            )\n            return response.json()\n        except requests.Timeout:\n            raise Exception(\"Request timeout\")\n        except requests.RequestException as e:\n            raise Exception(f\"Request failed: {e}\")\n",
+        "go": null,
+        "typescript": null
+      },
+      "metadata": {
+        "tags": [
+          "communication",
+          "rpc",
+          "api"
+        ],
+        "difficulty": "easy",
+        "use_cases": [
+          "REST APIs",
+          "RPC",
+          "Client-server communication"
+        ]
+      }
+    },
+    {
+      "id": "leader_election",
+      "name": "Leader Election Pattern",
+      "problem_type": "distributed_systems",
+      "components": [
+        "Nodes",
+        "Leader",
+        "Follower",
+        "Coordinator Service"
+      ],
+      "relationships": [
+        {
+          "from": "Nodes",
+          "to": "Coordinator",
+          "type": "register_with"
+        },
+        {
+          "from": "Leader",
+          "to": "Followers",
+          "type": "coordinates"
+        },
+        {
+          "from": "Followers",
+          "to": "Leader",
+          "type": "heartbeat"
+        }
+      ],
+      "constraints": [
+        "Only one leader at a time",
+        "Leader must be detected if it fails",
+        "New leader must be elected quickly",
+        "Split-brain scenarios must be prevented"
+      ],
+      "failure_modes": [
+        "Split-brain: multiple leaders simultaneously",
+        "Election storms during network partitions",
+        "Leader failure detection delays",
+        "Cascading elections waste resources"
+      ],
+      "tradeoffs": [
+        "Consistency vs availability",
+        "Election speed vs accuracy",
+        "Centralized vs decentralized coordination"
+      ],
+      "implementations": {
+        "python": "\nimport time\nimport random\n\nclass Node:\n    def __init__(self, node_id):\n        self.node_id = node_id\n        self.is_leader = False\n        self.leader_id = None\n        self.last_heartbeat = time.time()\n\n    def start_election(self, nodes):\n        # Bully algorithm\n        higher_nodes = [n for n in nodes if n.node_id > self.node_id]\n        \n        if not higher_nodes:\n            # I am the leader\n            self.is_leader = True\n            self.leader_id = self.node_id\n            self.announce_leadership(nodes)\n        else:\n            # Send election message to higher nodes\n            for node in higher_nodes:\n                node.receive_election(self)\n\n    def announce_leadership(self, nodes):\n        for node in nodes:\n            node.leader_id = self.node_id\n",
+        "go": null,
+        "typescript": null
+      },
+      "metadata": {
+        "tags": [
+          "distributed_systems",
+          "coordination",
+          "fault_tolerance"
+        ],
+        "difficulty": "hard",
+        "use_cases": [
+          "Distributed databases",
+          "Cluster management",
+          "Master-slave replication"
+        ]
+      }
+    },
+    {
+      "id": "shard_pattern",
+      "name": "Sharding Pattern",
+      "problem_type": "scalability",
+      "components": [
+        "Shard Key",
+        "Shards",
+        "Routing Logic",
+        "Shard Manager"
+      ],
+      "relationships": [
+        {
+          "from": "Client",
+          "to": "Routing Logic",
+          "type": "queries"
+        },
+        {
+          "from": "Routing Logic",
+          "to": "Shard",
+          "type": "routes_to"
+        }
+      ],
+      "constraints": [
+        "Shard key must be chosen carefully",
+        "Data must be evenly distributed across shards",
+        "Cross-shard queries should be minimized",
+        "Shard rebalancing must be supported"
+      ],
+      "failure_modes": [
+        "Hot shards from poor key selection",
+        "Cross-shard transaction complexity",
+        "Data skew across shards",
+        "Difficulty resharding existing data"
+      ],
+      "tradeoffs": [
+        "Horizontal scaling vs query complexity",
+        "Performance vs consistency",
+        "Hash vs range sharding"
+      ],
+      "implementations": {
+        "python": "\nimport hashlib\n\nclass ShardManager:\n    def __init__(self, num_shards):\n        self.num_shards = num_shards\n        self.shards = [[] for _ in range(num_shards)]\n\n    def get_shard_id(self, key):\n        # Hash-based sharding\n        hash_value = int(hashlib.md5(str(key).encode()).hexdigest(), 16)\n        return hash_value % self.num_shards\n\n    def insert(self, key, value):\n        shard_id = self.get_shard_id(key)\n        self.shards[shard_id].append((key, value))\n\n    def get(self, key):\n        shard_id = self.get_shard_id(key)\n        for k, v in self.shards[shard_id]:\n            if k == key:\n                return v\n        return None\n",
+        "go": null,
+        "typescript": null
+      },
+      "metadata": {
+        "tags": [
+          "scalability",
+          "data_partitioning",
+          "distributed_systems"
+        ],
+        "difficulty": "hard",
+        "use_cases": [
+          "Large databases",
+          "Horizontal scaling",
+          "Distributed caching"
+        ]
+      }
+    },
+    {
+      "id": "strangler_fig",
+      "name": "Strangler Fig Pattern",
+      "problem_type": "migration",
+      "components": [
+        "Legacy System",
+        "New System",
+        "Facade/Router",
+        "Feature Toggles"
+      ],
+      "relationships": [
+        {
+          "from": "Facade",
+          "to": "Legacy System",
+          "type": "routes_some_requests"
+        },
+        {
+          "from": "Facade",
+          "to": "New System",
+          "type": "routes_migrated_requests"
+        }
+      ],
+      "constraints": [
+        "Both systems must coexist during migration",
+        "Routing logic must be deterministic",
+        "Data synchronization may be required",
+        "Rollback mechanism must be available"
+      ],
+      "failure_modes": [
+        "Indefinite migration state",
+        "Data inconsistency between systems",
+        "Routing errors send requests to wrong system",
+        "Performance degradation from dual systems"
+      ],
+      "tradeoffs": [
+        "Gradual migration vs big-bang replacement",
+        "Complexity vs risk reduction",
+        "Dual maintenance vs clean cutover"
+      ],
+      "implementations": {
+        "python": "\nclass StranglerFacade:\n    def __init__(self, legacy_system, new_system):\n        self.legacy = legacy_system\n        self.new_system = new_system\n        self.migrated_features = set()\n\n    def handle_request(self, feature, request):\n        if feature in self.migrated_features:\n            return self.new_system.handle(feature, request)\n        else:\n            return self.legacy.handle(feature, request)\n\n    def migrate_feature(self, feature):\n        # Migrate data for feature\n        self.migrated_features.add(feature)\n\n    def rollback_feature(self, feature):\n        self.migrated_features.remove(feature)\n",
+        "go": null,
+        "typescript": null
+      },
+      "metadata": {
+        "tags": [
+          "migration",
+          "refactoring",
+          "legacy_systems"
+        ],
+        "difficulty": "medium",
+        "use_cases": [
+          "Legacy system migration",
+          "Incremental rewrites",
+          "Risk-averse modernization"
+        ]
+      }
+    },
+    {
+      "id": "two_phase_commit",
+      "name": "Two-Phase Commit Pattern",
+      "problem_type": "distributed_transactions",
+      "components": [
+        "Coordinator",
+        "Participants",
+        "Transaction Log",
+        "Vote Messages"
+      ],
+      "relationships": [
+        {
+          "from": "Coordinator",
+          "to": "Participants",
+          "type": "prepare_request"
+        },
+        {
+          "from": "Participants",
+          "to": "Coordinator",
+          "type": "vote"
+        },
+        {
+          "from": "Coordinator",
+          "to": "Participants",
+          "type": "commit_or_abort"
+        }
+      ],
+      "constraints": [
+        "All participants must agree to commit",
+        "Coordinator must wait for all votes",
+        "Participants must hold locks during prepare phase",
+        "Transaction log must be durable"
+      ],
+      "failure_modes": [
+        "Coordinator failure blocks transaction",
+        "Participant failure causes abort",
+        "Long lock times reduce throughput",
+        "Network partitions cause uncertainty"
+      ],
+      "tradeoffs": [
+        "Strong consistency vs availability",
+        "Safety vs liveness",
+        "Blocking vs non-blocking protocols"
+      ],
+      "implementations": {
+        "python": "\nfrom enum import Enum\n\nclass Vote(Enum):\n    COMMIT = \"commit\"\n    ABORT = \"abort\"\n\nclass Coordinator:\n    def __init__(self, participants):\n        self.participants = participants\n\n    def execute_transaction(self, transaction):\n        # Phase 1: Prepare\n        votes = []\n        for participant in self.participants:\n            vote = participant.prepare(transaction)\n            votes.append(vote)\n        \n        # All must vote commit\n        if all(v == Vote.COMMIT for v in votes):\n            # Phase 2: Commit\n            for participant in self.participants:\n                participant.commit(transaction)\n            return True\n        else:\n            # Phase 2: Abort\n            for participant in self.participants:\n                participant.abort(transaction)\n            return False\n",
+        "go": null,
+        "typescript": null
+      },
+      "metadata": {
+        "tags": [
+          "distributed_transactions",
+          "consistency",
+          "coordination"
+        ],
+        "difficulty": "hard",
+        "use_cases": [
+          "Distributed databases",
+          "Multi-resource transactions",
+          "Strong consistency requirements"
+        ]
+      }
     }
   ]
 }

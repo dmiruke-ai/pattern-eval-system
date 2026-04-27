@@ -7,6 +7,7 @@ Provides CPU-friendly LLM inference with caching support.
 
 import logging
 import subprocess
+import time
 from typing import Optional
 
 try:
@@ -69,44 +70,47 @@ class OllamaClient(BaseLLMClient):
             raise RuntimeError("Ollama not running. Start with: ollama serve")
 
         # Measure latency
-        with self._measure_latency() as timer:
-            try:
-                # Call Ollama
-                response = ollama.chat(
-                    model=self.config.model,
-                    messages=[{
-                        'role': 'user',
-                        'content': prompt
-                    }],
-                    options={
-                        'temperature': kwargs.get('temperature', self.config.temperature),
-                        'num_predict': kwargs.get('max_tokens', self.config.max_tokens),
-                    }
-                )
+        start_time = time.time()
+        try:
+            # Call Ollama
+            response = ollama.chat(
+                model=self.config.model,
+                messages=[{
+                    'role': 'user',
+                    'content': prompt
+                }],
+                options={
+                    'temperature': kwargs.get('temperature', self.config.temperature),
+                    'num_predict': kwargs.get('max_tokens', self.config.max_tokens),
+                }
+            )
 
-                # Extract content
-                content = response['message']['content']
+            # Calculate latency
+            latency_ms = (time.time() - start_time) * 1000
 
-                # Extract tokens (if available)
-                tokens_used = None
-                if 'eval_count' in response:
-                    tokens_used = response['eval_count']
+            # Extract content
+            content = response['message']['content']
 
-                return LLMResponse(
-                    content=content,
-                    model=self.config.model,
-                    tokens_used=tokens_used,
-                    latency_ms=timer.latency_ms,
-                    cached=False,
-                    metadata={
-                        'provider': 'ollama',
-                        'response': response
-                    }
-                )
+            # Extract tokens (if available)
+            tokens_used = None
+            if 'eval_count' in response:
+                tokens_used = response['eval_count']
 
-            except Exception as e:
-                logger.error(f"Ollama generation failed: {e}")
-                raise
+            return LLMResponse(
+                content=content,
+                model=self.config.model,
+                tokens_used=tokens_used,
+                latency_ms=latency_ms,
+                cached=False,
+                metadata={
+                    'provider': 'ollama',
+                    'response': response
+                }
+            )
+
+        except Exception as e:
+            logger.error(f"Ollama generation failed: {e}")
+            raise
 
     def is_available(self) -> bool:
         """
@@ -138,7 +142,13 @@ class OllamaClient(BaseLLMClient):
 
         try:
             models_response = ollama.list()
-            return [model['name'] for model in models_response.get('models', [])]
+            # Handle both dict format and Model object format
+            if hasattr(models_response, 'models'):
+                # New format: ListResponse with models attribute
+                return [model.model for model in models_response.models]
+            else:
+                # Old format: dict with 'models' key
+                return [model['name'] for model in models_response.get('models', [])]
         except Exception as e:
             logger.warning(f"Failed to list Ollama models: {e}")
             return []
