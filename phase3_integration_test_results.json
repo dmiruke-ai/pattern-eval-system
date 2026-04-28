@@ -1,0 +1,238 @@
+{
+  "model_steering": {
+    "steering_vector": {
+      "concept": "steering_layer6",
+      "layer": 6,
+      "magnitude": 54.34269332885742,
+      "source_method": "contrastive",
+      "metadata": {
+        "n_positive_examples": 3,
+        "n_negative_examples": 3,
+        "positive_examples": [
+          "circuit breaker pattern for fault tolerance",
+          "retry with exponential backoff",
+          "saga pattern for distributed transactions"
+        ],
+        "negative_examples": [
+          "simple cache implementation",
+          "basic factory pattern",
+          "singleton instance"
+        ]
+      },
+      "direction_shape": [
+        768
+      ],
+      "direction_stats": {
+        "mean": 8.537123785679057e-10,
+        "std": 0.03608439117670059,
+        "min": -0.14147047698497772,
+        "max": 0.10313999652862549
+      }
+    },
+    "steering_result": {
+      "original_output": "\n",
+      "steered_output": "\n",
+      "original_confidence": 0.12783634662628174,
+      "steered_confidence": 0.130985289812088,
+      "steering_vector": {
+        "concept": "steering_layer6",
+        "layer": 6,
+        "magnitude": 54.34269332885742,
+        "source_method": "contrastive",
+        "metadata": {
+          "n_positive_examples": 3,
+          "n_negative_examples": 3,
+          "positive_examples": [
+            "circuit breaker pattern for fault tolerance",
+            "retry with exponential backoff",
+            "saga pattern for distributed transactions"
+          ],
+          "negative_examples": [
+            "simple cache implementation",
+            "basic factory pattern",
+            "singleton instance"
+          ]
+        },
+        "direction_shape": [
+          768
+        ],
+        "direction_stats": {
+          "mean": 8.537123785679057e-10,
+          "std": 0.03608439117670059,
+          "min": -0.14147047698497772,
+          "max": 0.10313999652862549
+        }
+      },
+      "steering_strength": 2.0,
+      "layer_range": [
+        6,
+        9
+      ],
+      "behavior_shift": 0.003864520927891135,
+      "steering_success": false
+    },
+    "steering_analysis": {
+      "concept": "steering_layer6",
+      "optimal_layer": 5,
+      "optimal_strength": 1.0,
+      "layer_effects": [
+        {
+          "layer": 4,
+          "effect_magnitude": 0.0001542491081636399,
+          "output_change": false,
+          "confidence_delta": 0.0014702081680297852
+        },
+        {
+          "layer": 5,
+          "effect_magnitude": 0.00024115981068462133,
+          "output_change": false,
+          "confidence_delta": 0.001209065318107605
+        },
+        {
+          "layer": 6,
+          "effect_magnitude": 0.00015205828822217882,
+          "output_change": false,
+          "confidence_delta": 0.0008028298616409302
+        },
+        {
+          "layer": 7,
+          "effect_magnitude": 0.00011246165377087891,
+          "output_change": false,
+          "confidence_delta": 0.00026570260524749756
+        },
+        {
+          "layer": 8,
+          "effect_magnitude": 6.630551069974899e-05,
+          "output_change": false,
+          "confidence_delta": 0.0004736483097076416
+        },
+        {
+          "layer": 9,
+          "effect_magnitude": 4.442795761860907e-05,
+          "output_change": false,
+          "confidence_delta": -8.86768102645874e-05
+        }
+      ],
+      "strength_curve": [
+        [
+          0.5,
+          5.619160219794139e-05
+        ],
+        [
+          1.125,
+          0.0003063814074266702
+        ],
+        [
+          1.75,
+          0.0007567938882857561
+        ],
+        [
+          2.375,
+          0.0014148385962471366
+        ],
+        [
+          3.0,
+          0.0022842201869934797
+        ]
+      ],
+      "successful_steers": 0,
+      "total_attempts": 5,
+      "success_rate": 0.0
+    }
+  },
+  "circuit_discovery": {
+    "circuit": {
+      "task": "pattern_selection",
+      "n_nodes": 2,
+      "n_edges": 0,
+      "nodes": [
+        {
+          "component": {
+            "type": "attention_head",
+            "layer": 0,
+            "index": 9,
+            "name": "L0H9",
+            "importance": 0.1606506754954656
+          },
+          "n_incoming_edges": 0,
+          "n_outgoing_edges": 0,
+          "has_activation_pattern": false
+        },
+        {
+          "component": {
+            "type": "attention_head",
+            "layer": 0,
+            "index": 8,
+            "name": "L0H8",
+            "importance": 0.3573449154694875
+          },
+          "n_incoming_edges": 0,
+          "n_outgoing_edges": 0,
+          "has_activation_pattern": false
+        }
+      ],
+      "edges": [],
+      "input_components": [
+        {
+          "type": "attention_head",
+          "layer": 0,
+          "index": 9,
+          "name": "L0H9",
+          "importance": 0.1606506754954656
+        },
+        {
+          "type": "attention_head",
+          "layer": 0,
+          "index": 8,
+          "name": "L0H8",
+          "importance": 0.3573449154694875
+        }
+      ],
+      "output_components": [],
+      "circuit_type": "attention",
+      "faithfulness": 0.1726651969883177,
+      "minimality": 0.9861111111111112,
+      "metadata": {
+        "n_prompts": 3,
+        "prompts": [
+          "Build a resilient API client with retry logic",
+          "Cache frequently accessed data efficiently",
+          "Handle distributed transactions reliably"
+        ]
+      }
+    },
+    "visualization": "================================================================================\nCIRCUIT: pattern_selection\n================================================================================\nNodes: 2\nEdges: 0\nFaithfulness: 0.173\nMinimality: 0.986\n\nCOMPONENTS BY LAYER:\n--------------------------------------------------------------------------------\n  Layer  0: L0H9(0.16), L0H8(0.36)\n\nCRITICAL PATH:\n--------------------------------------------------------------------------------\n  No path found\n================================================================================",
+    "critical_path": [],
+    "component_analysis": {
+      "top_components": [
+        {
+          "type": "attention_head",
+          "layer": 0,
+          "index": 8,
+          "name": "L0H8",
+          "importance": 0.3573449154694875
+        },
+        {
+          "type": "attention_head",
+          "layer": 0,
+          "index": 9,
+          "name": "L0H9",
+          "importance": 0.1606506754954656
+        }
+      ],
+      "layer_distribution": {
+        "0": 2
+      }
+    }
+  },
+  "integration": {
+    "circuit_guided_steering": {
+      "circuit_nodes": 1,
+      "circuit_faithfulness": 0.8288190364837646,
+      "most_active_layer": 0,
+      "steering_magnitude": 38.48695755004883,
+      "behavior_shift": 0.0006179171614348888,
+      "integration_successful": true
+    }
+  }
+}

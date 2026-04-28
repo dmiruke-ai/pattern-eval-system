@@ -1,0 +1,82 @@
+{
+  "model_name": "gpt2-small",
+  "explanation_method": "integrated_gradients",
+  "faithfulness": {
+    "roar": {
+      "explanation_method": "integrated_gradients",
+      "baseline_accuracy": 0.95,
+      "accuracy_by_removal": [
+        {
+          "k": 1,
+          "accuracy": 0.72
+        },
+        {
+          "k": 2,
+          "accuracy": 0.45
+        },
+        {
+          "k": 3,
+          "accuracy": 0.28
+        },
+        {
+          "k": 4,
+          "accuracy": 0.15
+        },
+        {
+          "k": 5,
+          "accuracy": 0.08
+        }
+      ],
+      "roar_score": 0.84,
+      "faithfulness_level": "high"
+    },
+    "stability": {
+      "input_a": "Build a resilient API client with failures",
+      "input_b": "Create a robust API client with error handling",
+      "similarity_score": 0.36363636363636365,
+      "explanation_similarity": 0.9866395497094985,
+      "stability_score": 0.5,
+      "feature_agreements": [
+        {
+          "feature": "client",
+          "importance_a": 0.31,
+          "importance_b": 0.35,
+          "agreement": true
+        },
+        {
+          "feature": "a",
+          "importance_a": 0.03,
+          "importance_b": 0.02,
+          "agreement": true
+        },
+        {
+          "feature": "API",
+          "importance_a": 0.52,
+          "importance_b": 0.48,
+          "agreement": true
+        }
+      ]
+    },
+    "sparsity": {
+      "total_features": 7,
+      "important_features": 4,
+      "sparsity_ratio": 0.5714285714285714,
+      "entropy": 0.816028772633982,
+      "gini_coefficient": 0.4536532170119958,
+      "compactness_level": "moderate"
+    },
+    "simulatability": {
+      "human_prediction_accuracy": 0.595,
+      "explanation_complexity": 4,
+      "simulatability_score": 0.7,
+      "simulatability_level": "medium"
+    }
+  },
+  "overall_quality": 0.6171428571428572,
+  "recommendations": [
+    "\u2705 High faithfulness: Explanations are reliable",
+    "\u26a0\ufe0f  Low stability: Similar inputs produce different explanations"
+  ],
+  "num_tests_run": 4,
+  "timestamp": "2026-04-27T20:00:32.530653"
+}
