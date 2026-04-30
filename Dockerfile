@@ -1,0 +1,69 @@
+# Multi-stage Dockerfile for Pattern-Eval-System
+# Optimized for production deployment on AWS
+
+# Stage 1: Base Python image with system dependencies
+FROM python:3.12-slim as base
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    curl \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+# Stage 2: Dependencies
+FROM base as dependencies
+
+WORKDIR /app
+
+# Copy requirements and install Python dependencies
+COPY requirements.txt .
+RUN pip install --upgrade pip && \
+    pip install -r requirements.txt
+
+# Stage 3: Production image
+FROM base as production
+
+WORKDIR /app
+
+# Copy installed dependencies from previous stage
+COPY --from=dependencies /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
+COPY --from=dependencies /usr/local/bin /usr/local/bin
+
+# Copy application code
+COPY api/ ./api/
+COPY patterns/ ./patterns/
+COPY retrieval/ ./retrieval/
+COPY composition/ ./composition/
+COPY evaluation/ ./evaluation/
+COPY interpretability/ ./interpretability/
+COPY llm/ ./llm/
+COPY dashboard/ ./dashboard/
+COPY experiments/ ./experiments/
+COPY config/ ./config/
+COPY run_full_demo.py .
+COPY launch_dashboard.sh .
+
+# Create necessary directories
+RUN mkdir -p .llm_cache .test_cache
+
+# Create non-root user for security
+RUN useradd -m -u 1000 appuser && \
+    chown -R appuser:appuser /app
+USER appuser
+
+# Expose Streamlit port
+EXPOSE 8501
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:8501/_stcore/health || exit 1
+
+# Default command: run dashboard
+CMD ["streamlit", "run", "dashboard/app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"]

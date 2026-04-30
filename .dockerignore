@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# Cache and temporary files
+.llm_cache/
+.test_cache/
+.chroma_*/
+*.log
+
+# Output files
+*_output*.json
+design_output_*.json
+output_*.json
+phase*_test_output.txt
+*_results.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.cursor/
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db
+.git/
+.gitignore
+
+# Documentation (not needed in container)
+*.md
+!README.md
+
+# Test files (optional - comment out if you want tests in container)
+test_*.py
+
+# Infrastructure
+infrastructure/
+Dockerfile
+.dockerignore
+docker-compose.yml

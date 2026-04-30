@@ -1,0 +1,34 @@
+==========================================================================================
+  INTERPRETABILITY DEMO - 21 REAL PATTERNS
+  Testing all 8 features with production pattern library
+==========================================================================================
+
+✓ Loaded 21 patterns
+  Problem types: 17
+  Difficulty: Easy=6, Medium=9, Hard=6
+
+==========================================================================================
+  PHASE 1: CAUSAL ANALYSIS
+==========================================================================================
+
+[1/3] Testing: Producer-Consumer Pattern
+        Problem: concurrency
+        Use case: Event processing
+    → Finding critical attention heads...
+Traceback (most recent call last):
+  File "/home/damir/PORTFOLIO/pattern-eval-system/test_real_patterns_demo.py", line 254, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/damir/PORTFOLIO/pattern-eval-system/test_real_patterns_demo.py", line 223, in main
+    phase1_results = demo_phase1(patterns)
+                     ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/damir/PORTFOLIO/pattern-eval-system/test_real_patterns_demo.py", line 57, in demo_phase1
+    critical_heads = patcher.find_critical_heads(prompt, target, threshold=0.1, top_k=5)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/damir/PORTFOLIO/pattern-eval-system/interpretability/activation_patcher.py", line 245, in find_critical_heads
+    baseline_output = self._generate(prompt)
+                      ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/damir/PORTFOLIO/pattern-eval-system/interpretability/activation_patcher.py", line 430, in _generate
+    tokens = self.model.to_tokens(prompt)
+             ^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'str' object has no attribute 'to_tokens'
