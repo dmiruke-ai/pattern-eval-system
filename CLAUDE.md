@@ -294,11 +294,13 @@ All design responses follow this structure:
 
 ## Pattern Library
 
-Current patterns in `patterns/pattern_library.json`:
-- Producer-Consumer Pattern (concurrency)
-- Circuit Breaker Pattern (error_handling)
-- Retry with Exponential Backoff (error_handling)
-- Saga Pattern (state_management)
+Current patterns in `patterns/pattern_library.json` (21 total):
+
+- **Concurrency / messaging**: Producer-Consumer, Publish-Subscribe, Request-Response
+- **Resilience / error handling**: Circuit Breaker, Retry with Exponential Backoff, Bulkhead, Rate Limiter
+- **State / data**: Saga, Event Sourcing, CQRS, Repository, Cache-Aside
+- **Distributed systems**: Leader Election, Sharding, Two-Phase Commit, Strangler Fig
+- **Behavioral / structural / creational (GoF)**: Observer, Adapter, Decorator, Singleton, Factory
 
 Each pattern includes concrete implementations in Python, Go, and TypeScript.
 
