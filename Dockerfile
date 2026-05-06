@@ -76,3 +76,54 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
 
 # Default command: run dashboard
 CMD ["streamlit", "run", "dashboard/app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"]
+
+# ----------------------------------------------------------------------
+# Stage 4: Lite dependencies (no torch / transformer-lens / captum / …)
+# ----------------------------------------------------------------------
+FROM base as dependencies-lite
+
+WORKDIR /app
+
+COPY requirements-lite.txt .
+RUN pip install --upgrade pip && \
+    pip install -r requirements-lite.txt
+
+# ----------------------------------------------------------------------
+# Stage 5: Lite production image (~1 GB, public dashboard only)
+#
+# Strips the interpretability stack. Phase 2/3 dashboard pages that
+# need torch/transformer-lens/captum are guarded with try/except in
+# dashboard/interpretability_app.py, so the main dashboard still loads
+# and those pages just report "not available". Build with:
+#   docker build --target production-lite -t pattern-eval-system:lite .
+# ----------------------------------------------------------------------
+FROM base as production-lite
+
+WORKDIR /app
+
+COPY --from=dependencies-lite /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
+COPY --from=dependencies-lite /usr/local/bin /usr/local/bin
+
+# interpretability/ is intentionally omitted: its modules import
+# torch / transformer-lens / captum, which aren't in the lite image.
+COPY api/ ./api/
+COPY patterns/ ./patterns/
+COPY retrieval/ ./retrieval/
+COPY composition/ ./composition/
+COPY evaluation/ ./evaluation/
+COPY llm/ ./llm/
+COPY dashboard/ ./dashboard/
+COPY config/ ./config/
+COPY launch_dashboard.sh .
+
+RUN mkdir -p .llm_cache && \
+    useradd -m -u 1000 appuser && \
+    chown -R appuser:appuser /app
+USER appuser
+
+EXPOSE 8501
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:8501/_stcore/health || exit 1
+
+CMD ["streamlit", "run", "dashboard/app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"]

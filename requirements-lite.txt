@@ -1,0 +1,39 @@
+# Pattern-Eval-System Lite Production Requirements
+#
+# Minimal dependency set for shipping the public dashboard without
+# the heavy interpretability stack (torch, transformer-lens, captum,
+# bertviz, sentence-transformers, chromadb, faiss).
+#
+# Trade-off vs requirements.txt:
+#   - Loses: mechanistic interpretability pages (Phase 2/3 dashboard
+#     tabs that import torch / transformer-lens / captum), semantic
+#     retrieval (sentence-transformers), vector DB (chromadb).
+#     The interpretability_app.py guards these imports with
+#     try/except, so the main dashboard still loads — those pages
+#     just show "not available".
+#   - Keeps: keyword retrieval, pattern composition (NetworkX),
+#     evaluation, all 4 LLM integration points, full main dashboard.
+#
+# Resulting image: ~1 GB (vs ~10.8 GB with full requirements.txt).
+
+# Pattern System
+pydantic>=2.0
+jsonschema>=4.0
+
+# Plotting / dashboard
+plotly>=5.14.0
+streamlit>=1.28.0
+
+# LLM Integration (lightweight clients, no model weights)
+ollama>=0.1.0
+openai>=1.0.0
+diskcache>=5.6.3
+pyyaml>=6.0.1
+
+# Data + numerics
+numpy>=1.24.0
+pandas>=2.0.0
+tqdm>=4.65.0
+
+# Graph algorithms (composition)
+networkx>=3.1
