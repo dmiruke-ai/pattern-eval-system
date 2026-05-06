@@ -1,8 +1,10 @@
 """
 OpenAI LLM Client
 
-Client for OpenAI GPT models (GPT-4, GPT-3.5-turbo, etc.).
-Requires API key - placeholder for future integration.
+Client for OpenAI GPT models and any OpenAI-compatible API
+(SiliconFlow, Together, vLLM, etc.) via OPENAI_BASE_URL.
+
+Targets the openai SDK v1+ (the v0 ChatCompletion API was removed in v1).
 """
 
 import logging
@@ -10,10 +12,11 @@ import os
 from typing import Optional
 
 try:
-    import openai
+    from openai import OpenAI
     OPENAI_AVAILABLE = True
 except ImportError:
     OPENAI_AVAILABLE = False
+    OpenAI = None  # type: ignore[assignment]
     logging.warning("openai package not available")
 
 from llm.base_client import BaseLLMClient, LLMResponse, LLMConfig
@@ -25,10 +28,14 @@ logger = logging.getLogger(__name__)
 
 class OpenAIClient(BaseLLMClient):
     """
-    Client for OpenAI models.
+    Client for OpenAI and OpenAI-compatible APIs.
 
-    Requires OPENAI_API_KEY environment variable.
-    Models: gpt-4, gpt-4-turbo, gpt-3.5-turbo, etc.
+    Environment variables:
+      OPENAI_API_KEY   API key (required).
+      OPENAI_BASE_URL  Override the API endpoint to point at any
+                       OpenAI-compatible provider, e.g.
+                       https://api.siliconflow.cn/v1
+                       (optional; defaults to OpenAI's endpoint).
     """
 
     def __init__(self, config: LLMConfig):
@@ -39,8 +46,8 @@ class OpenAIClient(BaseLLMClient):
         else:
             self.cache = None
 
-        # Get API key from environment
         self.api_key = os.getenv('OPENAI_API_KEY')
+        self.base_url = os.getenv('OPENAI_BASE_URL')  # None ⇒ default OpenAI
 
         if not self.api_key:
             logger.warning(
@@ -48,45 +55,37 @@ class OpenAIClient(BaseLLMClient):
                 "Set it with: export OPENAI_API_KEY='your-key-here'"
             )
 
+        self._client: Optional["OpenAI"] = None
         if OPENAI_AVAILABLE and self.api_key:
-            openai.api_key = self.api_key
+            self._client = OpenAI(api_key=self.api_key, base_url=self.base_url)
 
     def generate(self, prompt: str, **kwargs) -> LLMResponse:
         """
-        Generate response from OpenAI model.
-
-        Args:
-            prompt: Input prompt
-            **kwargs: Additional parameters (temperature, etc.)
-
-        Returns:
-            LLMResponse with content and metadata
+        Generate response from an OpenAI-compatible chat completions endpoint.
         """
         if not OPENAI_AVAILABLE:
             raise RuntimeError("openai package not installed. Install with: pip install openai")
 
-        if not self.api_key:
+        if not self.api_key or self._client is None:
             raise RuntimeError("OPENAI_API_KEY not set")
 
-        # Measure latency
         with self._measure_latency() as timer:
             try:
-                # Call OpenAI API
-                response = openai.ChatCompletion.create(
+                response = self._client.chat.completions.create(
                     model=self.config.model,
                     messages=[{
                         'role': 'user',
-                        'content': prompt
+                        'content': prompt,
                     }],
                     temperature=kwargs.get('temperature', self.config.temperature),
                     max_tokens=kwargs.get('max_tokens', self.config.max_tokens),
+                    timeout=self.config.timeout,
                 )
 
-                # Extract content
-                content = response.choices[0].message.content
+                content = response.choices[0].message.content or ""
 
-                # Extract tokens
-                tokens_used = response.usage.total_tokens
+                # usage may be absent on some compatible providers
+                tokens_used = getattr(response.usage, 'total_tokens', None) if response.usage else None
 
                 return LLMResponse(
                     content=content,
@@ -97,7 +96,8 @@ class OpenAIClient(BaseLLMClient):
                     metadata={
                         'provider': 'openai',
                         'finish_reason': response.choices[0].finish_reason,
-                        'response_id': response.id
+                        'response_id': response.id,
+                        'base_url': self.base_url,
                     }
                 )
 
@@ -106,10 +106,4 @@ class OpenAIClient(BaseLLMClient):
                 raise
 
     def is_available(self) -> bool:
-        """
-        Check if OpenAI API is available.
-
-        Returns:
-            True if API key is set and package installed, False otherwise
-        """
         return OPENAI_AVAILABLE and self.api_key is not None
