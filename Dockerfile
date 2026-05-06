@@ -15,6 +15,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     curl \
     git \
+    libgraphviz-dev \
+    pkg-config \
     && rm -rf /var/lib/apt/lists/*
 
 # Stage 2: Dependencies

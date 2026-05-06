@@ -1,9 +1,6 @@
 # Pattern-Eval-System Requirements
 # Full dependencies for interpretability, composition, and experiments
 
-# Core Python
-python>=3.10
-
 # Pattern System
 pydantic>=2.0              # Schema validation
 jsonschema>=4.0            # JSON validation
