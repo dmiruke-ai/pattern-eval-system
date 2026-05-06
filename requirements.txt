@@ -47,20 +47,12 @@ statsmodels>=0.14.0        # Statistical analysis
 networkx>=3.1              # Graph algorithms
 pygraphviz>=1.11           # Graph visualization (optional)
 
-# Utilities
-jupyter>=1.0.0             # Notebook environment
-ipywidgets>=8.0.0          # Interactive widgets
-notebook>=6.5.0            # Jupyter notebook
-
-# Development
-pytest>=7.4.0              # Testing
-black>=23.0.0              # Code formatting
-mypy>=1.4.0                # Type checking
-ruff>=0.0.275              # Fast linter
-
 # Dashboard & Visualization
 streamlit>=1.28.0          # Interactive dashboard
-plotly>=5.14.0             # Already listed above - interactive charts
+# (plotly already pinned above — interactive charts)
+
+# Notebook + dev/test tooling lives in requirements-dev.txt and is
+# intentionally excluded from the production Docker image.
 
 # Optional: For production deployment
 # fastapi>=0.100.0         # API framework

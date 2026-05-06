@@ -24,9 +24,16 @@ FROM base as dependencies
 
 WORKDIR /app
 
-# Copy requirements and install Python dependencies
+# Copy requirements and install Python dependencies.
+#
+# Install CPU-only torch FIRST from the PyTorch index. The default
+# torch wheel pulls ~3.3 GB of CUDA runtime libs (nvidia/*, triton)
+# that have no use on CPU-only deployment targets like Fargate.
+# Installing the CPU wheel up-front means the >=2.0.0 constraint in
+# requirements.txt is already satisfied and pip won't reinstall.
 COPY requirements.txt .
 RUN pip install --upgrade pip && \
+    pip install --index-url https://download.pytorch.org/whl/cpu torch && \
     pip install -r requirements.txt
 
 # Stage 3: Production image
