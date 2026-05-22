@@ -63,8 +63,8 @@ def test_d_model_positive(client):
 def test_generate_returns_string(client):
     response = client.generate(PROMPT)
     assert response is not None
-    assert isinstance(response.text, str)
-    assert len(response.text) > 0
+    assert isinstance(response.content, str)
+    assert len(response.content) > 0
 
 
 # ---------- get_activations ----------
@@ -88,16 +88,18 @@ def test_get_activations_shape(client):
 def test_logit_lens_returns_dict(client):
     result = client.logit_lens(PROMPT, top_k=3)
     assert isinstance(result, dict)
-    assert "layer_predictions" in result
-    layers = result["layer_predictions"]
-    assert len(layers) == client.n_layers
+    assert "layers" in result, f"Expected 'layers' key, got: {list(result.keys())}"
+    assert "tokens" in result
+    assert len(result["layers"]) == client.n_layers
 
 
 def test_logit_lens_top_k_entries(client):
     result = client.logit_lens(PROMPT, top_k=3)
-    for layer_idx, preds in result["layer_predictions"].items():
-        assert "top_tokens" in preds
-        assert len(preds["top_tokens"]) <= 3
+    for layer_entry in result["layers"]:
+        assert "top_tokens" in layer_entry
+        assert "top_probs" in layer_entry
+        # top_tokens is [seq_len, top_k] — check last position
+        assert len(layer_entry["top_tokens"][-1]) <= 3
 
 
 # ---------- collect_activations ----------
