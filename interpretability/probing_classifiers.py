@@ -247,7 +247,9 @@ class LinearProbe:
             ProbeTrainingResult with training metrics
         """
         if not SKLEARN_AVAILABLE or self.classifier is None:
-            return self._mock_train(labels)
+            raise NotImplementedError(
+                "LinearProbe.train requires scikit-learn. Install with: pip install scikit-learn"
+            )
 
         # Split train/test
         X_train, X_test, y_train, y_test = train_test_split(
@@ -292,7 +294,9 @@ class LinearProbe:
             ProbeResult with test metrics
         """
         if not SKLEARN_AVAILABLE or self.classifier is None:
-            return self._mock_test(labels)
+            raise NotImplementedError(
+                "LinearProbe.test requires scikit-learn. Install with: pip install scikit-learn"
+            )
 
         # Predict
         predictions = self.classifier.predict(activations)
@@ -312,29 +316,6 @@ class LinearProbe:
             true_labels=list(labels)
         )
 
-    def _mock_train(self, labels: np.ndarray) -> ProbeTrainingResult:
-        """Mock training for demonstration"""
-        self.classes = list(set(labels))
-        return ProbeTrainingResult(
-            concept=self.concept,
-            layer=self.layer_idx,
-            train_accuracy=0.85,
-            test_accuracy=0.78,
-            num_train_samples=80,
-            num_test_samples=20,
-            classes=self.classes
-        )
-
-    def _mock_test(self, labels: np.ndarray) -> ProbeResult:
-        """Mock testing for demonstration"""
-        return ProbeResult(
-            layer=self.layer_idx,
-            concept=self.concept,
-            accuracy=0.75,
-            f1_score=0.72,
-            num_samples=len(labels),
-            num_classes=len(set(labels))
-        )
 
 
 class ProbingAnalyzer:
@@ -397,7 +378,10 @@ class ProbingAnalyzer:
             ProbeTrainingResult with training metrics
         """
         if not TRANSFORMERLENS_AVAILABLE or self.model is None:
-            return self._mock_train_probe(layer_idx, concept, examples)
+            raise NotImplementedError(
+                "train_probe requires transformer_lens and a loaded model. "
+                "See experiments/q2_train_probes.py for the Q2 probe training pipeline."
+            )
 
         # Extract activations
         activations = []
@@ -446,7 +430,9 @@ class ProbingAnalyzer:
             ProbeResult with test accuracy
         """
         if not TRANSFORMERLENS_AVAILABLE or self.model is None:
-            return self._mock_test_knowledge(layer_idx, concept)
+            raise NotImplementedError(
+                "test_knowledge requires transformer_lens and a loaded model."
+            )
 
         # Train probe
         probe = LinearProbe(layer_idx, concept)
@@ -505,7 +491,9 @@ class ProbingAnalyzer:
             KnowledgeProgression showing layer-by-layer accuracy
         """
         if not TRANSFORMERLENS_AVAILABLE or self.model is None:
-            return self._mock_knowledge_progression(concept)
+            raise NotImplementedError(
+                "knowledge_progression requires transformer_lens and a loaded model."
+            )
 
         n_layers = self.model.cfg.n_layers
 
@@ -627,69 +615,6 @@ class ProbingAnalyzer:
 
         return specialization
 
-    # ============ Mock Methods ============
-
-    def _mock_train_probe(
-        self,
-        layer_idx: int,
-        concept: str,
-        examples: List[Tuple[str, str]]
-    ) -> ProbeTrainingResult:
-        """Mock probe training"""
-        labels = list(set(label for _, label in examples))
-
-        # Middle layers perform better
-        layer_quality = 1.0 - abs((layer_idx - 6) / 6) * 0.3
-
-        return ProbeTrainingResult(
-            concept=concept,
-            layer=layer_idx,
-            train_accuracy=min(0.95, 0.7 + layer_quality * 0.25),
-            test_accuracy=min(0.90, 0.65 + layer_quality * 0.25),
-            num_train_samples=int(len(examples) * 0.8),
-            num_test_samples=int(len(examples) * 0.2),
-            classes=labels
-        )
-
-    def _mock_test_knowledge(
-        self,
-        layer_idx: int,
-        concept: str
-    ) -> ProbeResult:
-        """Mock knowledge test"""
-        # Middle layers perform better
-        layer_quality = 1.0 - abs((layer_idx - 6) / 6) * 0.3
-        accuracy = min(0.90, 0.65 + layer_quality * 0.25)
-
-        return ProbeResult(
-            layer=layer_idx,
-            concept=concept,
-            accuracy=accuracy,
-            f1_score=accuracy * 0.95,
-            num_samples=20,
-            num_classes=3
-        )
-
-    def _mock_knowledge_progression(
-        self,
-        concept: str
-    ) -> KnowledgeProgression:
-        """Mock knowledge progression"""
-        progression = KnowledgeProgression(concept=concept)
-
-        # Simulate learning curve (peaks in middle layers)
-        for layer in range(12):
-            layer_quality = 1.0 - abs((layer - 6) / 6) * 0.3
-            accuracy = min(0.90, 0.65 + layer_quality * 0.25)
-            progression.layer_accuracies.append((layer, accuracy))
-
-            if accuracy > progression.best_accuracy:
-                progression.best_accuracy = accuracy
-                progression.best_layer = layer
-
-        progression.learning_pattern = "middle"
-
-        return progression
 
 
 def main():

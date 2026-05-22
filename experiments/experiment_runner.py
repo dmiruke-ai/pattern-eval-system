@@ -23,6 +23,7 @@ import json
 import time
 from datetime import datetime
 import numpy as np
+from scipy import stats
 
 # Import our modules
 from schema import Pattern, PatternLibrary
@@ -400,25 +401,41 @@ class ExperimentRunner:
         alpha: float = 0.05
     ) -> Tuple[float, bool]:
         """
-        Calculate statistical significance using simplified t-test.
+        Two-proportion z-test on accuracy rates.
+
+        Uses Welch's t-test when std_deviation is available (n > 1),
+        otherwise falls back to a two-proportion z-test using accuracy
+        as the proportion estimate.
 
         Returns: (p_value, is_significant)
         """
-        # Simplified significance test
-        # In production, would use scipy.stats.ttest_ind
+        n1, n2 = control.sample_size, treatment.sample_size
 
-        # Calculate effect size
-        effect_size = abs(treatment.accuracy - control.accuracy)
+        if n1 < 2 or n2 < 2:
+            return 1.0, False
 
-        # Simple heuristic: if effect size > 0.1 and sample size > 10, likely significant
-        if control.sample_size > 10 and treatment.sample_size > 10 and effect_size > 0.1:
-            p_value = 0.01  # Mock significant p-value
-            is_significant = True
+        if control.std_deviation > 0 and treatment.std_deviation > 0:
+            # Welch's t-test from summary statistics
+            _, p_value = stats.ttest_ind_from_stats(
+                mean1=control.accuracy,
+                std1=control.std_deviation,
+                nobs1=n1,
+                mean2=treatment.accuracy,
+                std2=treatment.std_deviation,
+                nobs2=n2,
+                equal_var=False,
+            )
         else:
-            p_value = 0.5  # Mock non-significant p-value
-            is_significant = False
+            # Two-proportion z-test
+            p1, p2 = control.accuracy, treatment.accuracy
+            p_pool = (p1 * n1 + p2 * n2) / (n1 + n2)
+            se = (p_pool * (1 - p_pool) * (1 / n1 + 1 / n2)) ** 0.5
+            if se == 0:
+                return 1.0, False
+            z = (p2 - p1) / se
+            p_value = float(2 * stats.norm.sf(abs(z)))
 
-        return p_value, is_significant
+        return float(p_value), bool(p_value < alpha)
 
 
 class HallucinationExperiment(ExperimentRunner):

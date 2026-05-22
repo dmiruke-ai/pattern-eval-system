@@ -42,7 +42,7 @@ sys.path.append(str(Path(__file__).parent.parent))
 
 # Import interpretability modules
 try:
-    from interpretability.activation_patcher import ActivationPatcher
+    # activation_patcher.py removed — use llm/hf_local_client.HFLocalClient.activation_patch()
     from interpretability.perturbation_analyzer import PerturbationAnalyzer
     from interpretability.faithfulness_metrics import FaithfulnessValidator
     from interpretability.probing_classifiers import ProbingAnalyzer
@@ -543,7 +543,7 @@ def show_phase1_page(interp_results: dict):
             if critical_heads:
                 # Create grid visualization
                 fig = create_attention_head_grid(critical_heads)
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig)
 
                 # Table
                 df = pd.DataFrame(critical_heads)
@@ -606,7 +606,7 @@ def show_phase1_page(interp_results: dict):
                         title="Feature Importance (Higher = More Important)",
                         labels={'feature': 'Feature', 'importance': 'Importance Score'}
                     )
-                    st.plotly_chart(fig, use_container_width=True)
+                    st.plotly_chart(fig)
 
                     # Table
                     st.dataframe(df, use_container_width=True, hide_index=True)
@@ -714,7 +714,7 @@ def show_phase2_page(interp_results: dict):
                 st.markdown("#### Knowledge Progression Across Layers")
 
                 fig = create_layer_heatmap(layer_progression, "Probe Accuracy by Layer")
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig)
 
                 # Interpretation
                 if learning_pattern == "early":
@@ -774,7 +774,7 @@ def show_phase2_page(interp_results: dict):
 
                 # Visualization
                 fig = create_reasoning_trace_viz(layer_predictions)
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig)
 
                 # Table
                 st.markdown("#### Detailed Predictions")
@@ -959,7 +959,7 @@ def show_phase3_page(interp_results: dict):
                             title="Steering Effect by Layer",
                             labels={'layer': 'Layer', 'effect_magnitude': 'Effect Magnitude'}
                         )
-                        st.plotly_chart(fig, use_container_width=True)
+                        st.plotly_chart(fig)
 
     # ========== CIRCUIT DISCOVERY ==========
     with tab2:
@@ -1002,7 +1002,7 @@ def show_phase3_page(interp_results: dict):
 
             fig = create_circuit_graph_viz(circuit)
             if fig:
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig)
             else:
                 st.info("No circuit visualization available")
 
@@ -1087,15 +1087,11 @@ def show_interactive_page():
             try:
                 # Activation Patching
                 if "Activation Patching" in experiment_type:
-                    patcher = ActivationPatcher(model_name=model_name)
-
-                    result = patcher.identify_critical_heads(
-                        prompt=prompt,
-                        target_output="circuit_breaker"
+                    st.info(
+                        "Activation patching now runs via `HFLocalClient.activation_patch()`. "
+                        "See `experiments/q1_activation_patching.py` for the full experiment "
+                        "and `q1_figures/` for the pythia-160m results."
                     )
-
-                    st.success("Experiment complete!")
-                    st.json(result.to_dict())
 
                 # Probing
                 elif "Probing" in experiment_type:

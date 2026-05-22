@@ -315,7 +315,10 @@ class EmbeddingSAE:
             List of MonosemanticFeature objects
         """
         if not TORCH_AVAILABLE or self.model is None:
-            return self._mock_get_monosemantic_features(pattern_names, top_k)
+            raise NotImplementedError(
+                "get_monosemantic_features requires a pre-trained SAE. "
+                "See Neuronpedia or EleutherAI SAE releases for pythia models."
+            )
 
         X = torch.FloatTensor(pattern_embeddings).to(self.device)
 

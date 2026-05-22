@@ -206,8 +206,11 @@ class AttentionExtractor:
         analysis = AttentionAnalysis()
 
         if not TRANSFORMERLENS_AVAILABLE or attention_cache is None:
-            # Return mock data for demonstration
-            return self._mock_attention_analysis(tokens)
+            raise NotImplementedError(
+                "Attention analysis requires a real activation cache from HFLocalClient. "
+                "Use hf_local_client.get_activations() to collect attention hooks, "
+                "then pass the cache here."
+            )
 
         # Extract attention maps
         # Format: [batch, num_heads, seq_len, seq_len]
@@ -342,43 +345,6 @@ class AttentionExtractor:
 
         return progression
 
-    def _mock_attention_analysis(self, tokens: List[str]) -> AttentionAnalysis:
-        """Generate mock attention analysis for demonstration"""
-        analysis = AttentionAnalysis()
-
-        # Mock entropy values (decreasing as layers get deeper - more focused)
-        num_layers = 12
-        analysis.attention_entropy = [
-            2.5 - (i * 0.15) for i in range(num_layers)
-        ]
-
-        # Mock token-to-token attention
-        for i, token in enumerate(tokens):
-            analysis.token_attention[token] = {}
-            # Create realistic attention patterns
-            for j, other_token in enumerate(tokens):
-                if i != j and abs(i - j) <= 2:  # Attend to nearby tokens
-                    analysis.token_attention[token][other_token] = 0.3 / abs(i - j)
-
-        # Mock head analysis
-        for layer in range(3):
-            for head in range(4):
-                analysis.head_analysis.append({
-                    "layer": layer,
-                    "head": head,
-                    "pattern": ["self-attention", "forward-looking", "backward-looking"][head % 3],
-                    "self_attn_strength": 0.4 + (head * 0.1),
-                    "forward_attn_strength": 0.3 - (head * 0.05),
-                    "backward_attn_strength": 0.3 - (layer * 0.05)
-                })
-
-        # Mock layer progression
-        analysis.layer_progression = [
-            f"Layer {i}: {'Focused' if i > 6 else 'Moderate'} (entropy={2.5 - i*0.15:.2f})"
-            for i in range(num_layers)
-        ]
-
-        return analysis
 
 
 class TokenAttributor:
@@ -407,38 +373,14 @@ class TokenAttributor:
             TokenAttribution with scores
         """
         if not TRANSFORMERLENS_AVAILABLE or self.model is None:
-            return self._mock_attribution(tokens)
+            raise NotImplementedError(
+                "Token attribution requires a loaded model. "
+                "Use hf_local_client.get_activations() and implement Captum "
+                "IntegratedGradients on top, or use the activation patching "
+                "results from hf_local_client.activation_patch() as a proxy."
+            )
+        raise NotImplementedError("Token attribution via Captum not yet implemented.")
 
-        # In a real implementation, would use Captum or similar
-        # For now, return mock data
-        return self._mock_attribution(tokens)
-
-    def _mock_attribution(self, tokens: List[str]) -> TokenAttribution:
-        """Generate mock attribution scores"""
-        attribution = TokenAttribution(method="integrated_gradients")
-
-        # Create realistic attribution scores
-        # Keywords typically have higher attribution
-        keywords = ["api", "retry", "failure", "resilient", "error", "circuit", "breaker"]
-
-        for token in tokens:
-            token_lower = token.lower()
-            if any(kw in token_lower for kw in keywords):
-                score = np.random.uniform(0.3, 0.8)
-            else:
-                score = np.random.uniform(0.01, 0.2)
-
-            attribution.token_scores[token] = float(score)
-
-        # Sort by score to get top tokens
-        sorted_tokens = sorted(
-            attribution.token_scores.items(),
-            key=lambda x: x[1],
-            reverse=True
-        )
-        attribution.top_tokens = sorted_tokens[:5]
-
-        return attribution
 
 
 class MechanisticAnalyzer:
@@ -536,46 +478,13 @@ class MechanisticAnalyzer:
             target
         )
 
-        # 3. Activation Cache (mock for now)
-        result.activation_cache = self._create_mock_activation_cache(len(tokens))
+        # 3. Activation Cache — use HFLocalClient.get_activations() for real data
+        # 4. Logit Analysis  — use HFLocalClient.logit_lens() for layer predictions
+        raise NotImplementedError(
+            "Full mechanistic analysis requires HFLocalClient. "
+            "See llm/hf_local_client.py: get_activations(), logit_lens()."
+        )
 
-        # 4. Logit Analysis (mock for now)
-        result.logit_analysis = self._create_mock_logit_analysis()
-
-        return result
-
-    def _create_mock_activation_cache(self, seq_len: int) -> ActivationCache:
-        """Create mock activation cache"""
-        cache = ActivationCache()
-
-        num_layers = 12
-        for layer_idx in range(num_layers):
-            cache.layer_stats[f"layer_{layer_idx}"] = {
-                "mean_activation": float(np.random.uniform(0.1, 0.5)),
-                "max_activation": float(np.random.uniform(0.5, 1.0)),
-                "std_activation": float(np.random.uniform(0.1, 0.3))
-            }
-
-        return cache
-
-    def _create_mock_logit_analysis(self) -> LogitAnalysis:
-        """Create mock logit analysis"""
-        analysis = LogitAnalysis()
-
-        # Mock top predictions
-        patterns = ["circuit_breaker", "retry_backoff", "saga_pattern"]
-        total_prob = 1.0
-        for i, pattern in enumerate(patterns):
-            prob = total_prob * (0.5 if i == 0 else 0.25)
-            analysis.top_predictions.append((pattern, prob))
-            total_prob -= prob
-
-        analysis.top_prediction_confidence = analysis.top_predictions[0][1]
-        analysis.entropy = float(-sum(
-            p * np.log(p) for _, p in analysis.top_predictions if p > 0
-        ))
-
-        return analysis
 
 
 def main():

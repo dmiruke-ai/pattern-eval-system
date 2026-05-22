@@ -235,7 +235,7 @@ class PerturbationAnalyzer:
             FeatureImportance object
         """
         if not TRANSFORMERLENS_AVAILABLE or self.model is None:
-            return self._mock_ablate_feature(feature)
+            raise NotImplementedError("ablate_feature requires a loaded HookedTransformer.")
 
         # 1. Baseline (with feature)
         baseline_output, baseline_conf = self._generate_with_confidence(input_text)
@@ -297,7 +297,7 @@ class PerturbationAnalyzer:
             MaskingStudyResult with ranked features
         """
         if not TRANSFORMERLENS_AVAILABLE or self.model is None:
-            return self._mock_mask_study(strategy)
+            raise NotImplementedError("masking_study requires a loaded HookedTransformer.")
 
         # Extract features
         if features is None:
@@ -355,7 +355,7 @@ class PerturbationAnalyzer:
             AttentionValidation with faithfulness metrics
         """
         if not TRANSFORMERLENS_AVAILABLE or self.model is None:
-            return self._mock_validate_attention()
+            raise NotImplementedError("validate_attention requires a loaded HookedTransformer.")
 
         # Get actual importance through ablation
         feature_importances = {}

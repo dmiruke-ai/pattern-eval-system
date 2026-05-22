@@ -318,10 +318,11 @@ class CircuitDiscoverer:
             return self._real_discover_circuit(
                 task_prompts, task_type, importance_threshold, minimize
             )
-        else:
-            return self._mock_discover_circuit(
-                task_prompts, task_type, importance_threshold, minimize
-            )
+        raise NotImplementedError(
+            "Circuit discovery requires a loaded HookedTransformer model. "
+            "Instantiate CircuitDiscoverer with a real model_name and ensure "
+            "transformer_lens is installed."
+        )
 
     def _real_discover_circuit(
         self,

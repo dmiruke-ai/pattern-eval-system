@@ -307,7 +307,10 @@ class TunedLens:
             Dictionary mapping layer -> LayerPrediction
         """
         if not TRANSFORMERLENS_AVAILABLE or self.model is None:
-            return self._mock_get_intermediate_predictions(prompt, top_k)
+            raise NotImplementedError(
+                "TunedLens requires a loaded HookedTransformer. "
+                "Use HFLocalClient.logit_lens() for logit-lens predictions."
+            )
 
         tokens = self.model.to_tokens(prompt)
         logits, cache = self.model.run_with_cache(tokens)
@@ -373,7 +376,9 @@ class TunedLens:
             DecisionPoint or None if no clear decision
         """
         if not TRANSFORMERLENS_AVAILABLE or self.model is None:
-            return self._mock_find_decision_layer(target_pattern)
+            raise NotImplementedError(
+                "find_decision_layer requires a loaded HookedTransformer."
+            )
 
         predictions = self.get_intermediate_predictions(prompt)
 
@@ -414,7 +419,9 @@ class TunedLens:
             ReasoningTrace with layer-by-layer predictions
         """
         if not TRANSFORMERLENS_AVAILABLE or self.model is None:
-            return self._mock_trace_reasoning(prompt)
+            raise NotImplementedError(
+                "trace_reasoning requires a loaded HookedTransformer."
+            )
 
         # Get intermediate predictions
         predictions_dict = self.get_intermediate_predictions(prompt)
@@ -476,76 +483,6 @@ class TunedLens:
         else:
             return "uncertain"
 
-    # ============ Mock Methods ============
-
-    def _mock_get_intermediate_predictions(
-        self,
-        prompt: str,
-        top_k: int
-    ) -> Dict[int, LayerPrediction]:
-        """Mock intermediate predictions"""
-        predictions = {}
-
-        # Simulate convergence to "circuit_breaker"
-        patterns = ["retry", "circuit_breaker", "saga_pattern"]
-
-        for layer in range(12):
-            # Gradually converge to circuit_breaker
-            if layer < 4:
-                pred = "retry"
-                conf = 0.4
-            elif layer < 8:
-                pred = "circuit_breaker"
-                conf = 0.5 + (layer - 4) * 0.1
-            else:
-                pred = "circuit_breaker"
-                conf = 0.85
-
-            top_predictions = [
-                (pred, conf),
-                (patterns[(layer + 1) % 3], 0.3),
-                (patterns[(layer + 2) % 3], 0.2)
-            ]
-
-            predictions[layer] = LayerPrediction(
-                layer=layer,
-                top_predictions=top_predictions,
-                prediction=pred,
-                confidence=conf,
-                matches_final=(pred == "circuit_breaker")
-            )
-
-        return predictions
-
-    def _mock_find_decision_layer(
-        self,
-        target_pattern: str
-    ) -> DecisionPoint:
-        """Mock decision layer finding"""
-        return DecisionPoint(
-            layer=8,
-            decision=target_pattern,
-            confidence=0.85,
-            alternative_rejected="retry_backoff",
-            confidence_gap=0.55
-        )
-
-    def _mock_trace_reasoning(
-        self,
-        prompt: str
-    ) -> ReasoningTrace:
-        """Mock reasoning trace"""
-        predictions = list(self._mock_get_intermediate_predictions(prompt, 3).values())
-
-        return ReasoningTrace(
-            prompt=prompt,
-            final_output="circuit_breaker",
-            final_confidence=0.85,
-            layer_predictions=predictions,
-            decision_layer=8,
-            alternative_considered=["retry_backoff", "saga_pattern"],
-            reasoning_pattern="converging"
-        )
 
 
 def main():

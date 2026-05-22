@@ -302,19 +302,19 @@ def show_overview_page(data: dict):
         if 'behavioral' in data:
             behavior_score = data['behavioral'].get('overall_score', 0)
             fig = create_score_gauge(behavior_score, "Behavioral Score")
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig)
 
     with col2:
         if 'evaluation' in data:
             eval_score = data['evaluation'].get('score', 0)
             fig = create_score_gauge(eval_score, "Evaluation Score")
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig)
 
     with col3:
         if 'behavioral' in data:
             constraint_score = data['behavioral'].get('constraints', {}).get('adherence_score', 0)
             fig = create_score_gauge(constraint_score, "Constraint Adherence")
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig)
 
     # Key findings
     if 'report' in data:
@@ -378,7 +378,7 @@ def show_retrieval_page(data: dict):
             height=400
         )
 
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig)
 
         # Pattern details table
         st.markdown("### Pattern Details")
@@ -435,7 +435,7 @@ def show_composition_page(data: dict):
 
     fig = create_composition_graph_viz(graph)
     if fig:
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig)
 
     # Validation
     validation = graph.get('validation', {})
@@ -718,7 +718,7 @@ def show_experiments_page(data: dict):
             yaxis_title="Value"
         )
 
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig)
 
 
 def show_llm_page(data: dict):

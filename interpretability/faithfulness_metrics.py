@@ -269,7 +269,9 @@ class FaithfulnessValidator:
             ROARResult with faithfulness score
         """
         if self.perturbation_analyzer is None:
-            return self._mock_roar_test(explanation_method)
+            raise NotImplementedError(
+                "roar_test requires a PerturbationAnalyzer with a loaded model."
+            )
 
         # Sort features by importance
         sorted_features = sorted(

@@ -312,3 +312,30 @@ Tests follow a phase-based approach:
 - **Phase 3**: Evaluation interpretability
 
 Each phase has dedicated integration tests that verify both functionality and interpretability hooks.
+
+---
+
+## Behavioral Guidelines
+
+> Sourced from `karpathy-claude.md`. Bias toward caution over speed; for trivial tasks use judgment.
+
+**1. Think Before Coding** — State assumptions explicitly. If uncertain, ask. If multiple interpretations exist, present them — don't pick silently. If a simpler approach exists, say so.
+
+**2. Simplicity First** — Minimum code that solves the problem. No features beyond what was asked. No abstractions for single-use code. No error handling for impossible scenarios.
+
+**3. Surgical Changes** — Touch only what you must. Don't refactor adjacent code. Match existing style. Remove only imports/vars/functions that YOUR changes made unused.
+
+**4. Goal-Driven Execution** — Transform tasks into verifiable goals. For multi-step tasks state a brief plan with explicit verify steps. The verifier for this project is `pytest` + the phase-based interpretability tests.
+
+## Agent Skills
+
+Skills from `/home/damir/PORTFOLIO/skills/` most useful here:
+
+| Invoke | When to use |
+|--------|-------------|
+| `/diagnose` | When a retrieval, composition, or evaluation phase produces wrong results |
+| `/zoom-out` | When navigating between retrieval → composition → evaluation pipeline layers |
+| `/improve-codebase-architecture` | When modules start feeling shallow (interface ≈ implementation) |
+| `/tdd` | Adding new pattern types or evaluation criteria |
+| `/prototype` | Exploring a new composition strategy or interpretability hook |
+| `/handoff` | Before ending a long session — compact context for next agent |

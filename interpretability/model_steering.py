@@ -271,10 +271,10 @@ class ModelSteering:
             return self._real_discover_steering_vector(
                 positive_examples, negative_examples, layer, method
             )
-        else:
-            return self._mock_discover_steering_vector(
-                positive_examples, negative_examples, layer, method
-            )
+        raise NotImplementedError(
+            "Steering vector discovery requires a loaded HookedTransformer. "
+            "Use HFLocalClient to load the model, then pass it to ModelSteering."
+        )
 
     def _real_discover_steering_vector(
         self,
@@ -397,10 +397,10 @@ class ModelSteering:
             return self._real_steer_generation(
                 prompt, steering_vector, layer_range, strength, max_tokens
             )
-        else:
-            return self._mock_steer_generation(
-                prompt, steering_vector, layer_range, strength, max_tokens
-            )
+        raise NotImplementedError(
+            "steer_generation requires a loaded HookedTransformer. "
+            "Use HFLocalClient to load the model, then pass it to ModelSteering."
+        )
 
     def _real_steer_generation(
         self,
@@ -457,50 +457,6 @@ class ModelSteering:
             behavior_shift=behavior_shift
         )
 
-    def _mock_steer_generation(
-        self,
-        prompt: str,
-        steering_vector: SteeringVector,
-        layer_range: Tuple[int, int],
-        strength: float,
-        max_tokens: int
-    ) -> SteeringResult:
-        """Mock steering for CPU-only testing."""
-        # Simulate steering effect based on strength
-        patterns = [
-            "circuit_breaker", "retry_backoff", "saga_pattern",
-            "actor_model", "event_sourcing", "cache_aside"
-        ]
-
-        # Original output (random but consistent)
-        np.random.seed(hash(prompt) % 2**32)
-        orig_idx = np.random.randint(0, len(patterns))
-        orig_output = patterns[orig_idx]
-        orig_confidence = 0.6 + 0.2 * np.random.random()
-
-        # Steered output (affected by strength)
-        if strength > 1.5:
-            # Strong steering changes output
-            steered_idx = (orig_idx + 1) % len(patterns)
-            steered_output = patterns[steered_idx]
-            steered_confidence = 0.7 + 0.2 * np.random.random()
-            behavior_shift = 0.4 * strength
-        else:
-            # Weak steering keeps output but changes confidence
-            steered_output = orig_output
-            steered_confidence = min(0.95, orig_confidence + 0.1 * strength)
-            behavior_shift = 0.1 * strength
-
-        return SteeringResult(
-            original_output=orig_output,
-            steered_output=steered_output,
-            original_confidence=float(orig_confidence),
-            steered_confidence=float(steered_confidence),
-            steering_vector=steering_vector,
-            steering_strength=strength,
-            layer_range=layer_range,
-            behavior_shift=float(behavior_shift)
-        )
 
     def analyze_steering_effects(
         self,

@@ -26,6 +26,16 @@ from schema import Pattern, PatternLibrary
 from behavioral_analyzer import BehavioralAnalyzer, BehavioralAnalysisResult
 from mechanistic_analyzer import MechanisticAnalyzer, MechanisticAnalysisResult
 
+# Optional: real mechanistic analysis via HFLocalClient
+try:
+    import sys as _sys
+    _sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
+    from llm.hf_local_client import HFLocalClient
+    HF_CLIENT_AVAILABLE = True
+except ImportError:
+    HFLocalClient = None
+    HF_CLIENT_AVAILABLE = False
+
 
 class HookPoint(Enum):
     """Hook points in the pattern system workflow"""
@@ -154,8 +164,9 @@ class InterpretabilityHooks:
         self,
         pattern_library: PatternLibrary,
         enable_behavioral: bool = True,
-        enable_mechanistic: bool = False,  # Disabled by default (requires TransformerLens)
-        mechanistic_model: str = "gpt2-small"
+        enable_mechanistic: bool = False,
+        mechanistic_model: str = "gpt2-small",
+        hf_client: Optional[Any] = None,
     ):
         """
         Initialize interpretability hooks.
@@ -163,12 +174,16 @@ class InterpretabilityHooks:
         Args:
             pattern_library: Pattern library for analysis
             enable_behavioral: Enable behavioral analysis
-            enable_mechanistic: Enable mechanistic analysis
-            mechanistic_model: Model for mechanistic analysis
+            enable_mechanistic: Enable mechanistic analysis (legacy MechanisticAnalyzer)
+            mechanistic_model: Model name for legacy MechanisticAnalyzer
+            hf_client: Optional HFLocalClient instance. When provided,
+                       run_mechanistic_analysis() uses real activations via
+                       hf_client.get_activations() instead of raising NotImplementedError.
         """
         self.library = pattern_library
         self.enable_behavioral = enable_behavioral
         self.enable_mechanistic = enable_mechanistic
+        self.hf_client = hf_client  # real mechanistic path
 
         # Initialize analyzers
         if enable_behavioral:
@@ -179,7 +194,7 @@ class InterpretabilityHooks:
         if enable_mechanistic:
             self.mechanistic_analyzer = MechanisticAnalyzer(
                 model_name=mechanistic_model,
-                load_model=False  # Don't load by default
+                load_model=False
             )
         else:
             self.mechanistic_analyzer = None
@@ -453,16 +468,43 @@ class InterpretabilityHooks:
     def run_mechanistic_analysis(
         self,
         prompt: str,
-        target_output: Optional[str] = None
-    ) -> MechanisticAnalysisResult:
+        target_output: Optional[str] = None,
+        hook_points: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
         """
         Run mechanistic analysis on prompt.
+
+        When hf_client is set (preferred), returns real activations from
+        hf_client.get_activations(). Otherwise falls back to the legacy
+        MechanisticAnalyzer, which raises NotImplementedError without a
+        loaded model.
+
+        Args:
+            prompt: Input text to analyse.
+            target_output: Unused in the HFLocalClient path; kept for compat.
+            hook_points: List of TransformerLens hook names to collect.
+                         Defaults to all resid_pre hooks when using HFLocalClient.
+
+        Returns:
+            Dict with 'activations' key (HFLocalClient path) or
+            MechanisticAnalysisResult (legacy path).
         """
+        if self.hf_client is not None:
+            if hook_points is None:
+                n_layers = self.hf_client._model.cfg.n_layers
+                hook_points = [f"blocks.{l}.hook_resid_pre" for l in range(n_layers)]
+            activations = self.hf_client.get_activations(prompt, hook_points)
+            result = {"activations": activations, "prompt": prompt, "hook_points": hook_points}
+            self.report.mechanistic_result = result
+            return result
+
         if not self.mechanistic_analyzer:
-            raise RuntimeError("Mechanistic analysis is not enabled")
+            raise RuntimeError(
+                "Mechanistic analysis requires either hf_client=HFLocalClient(...) "
+                "or enable_mechanistic=True with a loaded model."
+            )
 
         result = self.mechanistic_analyzer.analyze(prompt, target_output)
-
         self.report.mechanistic_result = result
         return result
 
