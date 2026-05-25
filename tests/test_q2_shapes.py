@@ -15,6 +15,12 @@ Q2_ACTIVATIONS = os.path.join(ROOT, "output_q2_activations.npz")
 Q2_ACTIVATIONS_META = os.path.join(ROOT, "output_q2_activations_meta.json")
 Q2_PROBES = os.path.join(ROOT, "output_q2_probe_results.json")
 
+# Sprint 2A.5 — length-matched dataset / re-run probes
+Q2_DATASET_V2 = os.path.join(ROOT, "output_q2_dataset_v2.json")
+Q2_ACTIVATIONS_V2 = os.path.join(ROOT, "output_q2_activations_v2.npz")
+Q2_ACTIVATIONS_V2_META = os.path.join(ROOT, "output_q2_activations_v2_meta.json")
+Q2_PROBES_V2 = os.path.join(ROOT, "output_q2_probe_results_v2.json")
+
 
 # ---------- Dataset ----------
 
@@ -149,3 +155,70 @@ def test_probes_above_chance_or_documented(q2_probes):
     margin = q2_probes["best_auc"] - q2_probes["shuffled_max_auc"]
     assert abs(q2_probes["auc_margin"] - margin) < 1e-6
     assert q2_probes["auc_above_chance"] == (margin > 0.10)
+
+
+# ---------- Sprint 2A.5 — length-matched dataset (v2) ----------
+
+@pytest.fixture(scope="module")
+def q2_dataset_v2():
+    if not os.path.exists(Q2_DATASET_V2):
+        pytest.skip(f"{Q2_DATASET_V2} not found — run experiments/q2_build_dataset_lenmatched.py")
+    with open(Q2_DATASET_V2) as f:
+        return json.load(f)
+
+
+def test_v2_top_level(q2_dataset_v2):
+    assert q2_dataset_v2["experiment"] == "Q2_dataset_lenmatched"
+    for f in ("token_length_parity", "examples", "n_retained",
+              "n_grounded", "n_garbled"):
+        assert f in q2_dataset_v2, f"missing field {f!r}"
+
+
+def test_v2_length_parity_is_tight(q2_dataset_v2):
+    """The whole point of the sprint: mean |Δtokens| << v1's ~45."""
+    tlp = q2_dataset_v2["token_length_parity"]
+    assert tlp["mean_abs_delta"] < 5.0, (
+        f"length-matching failed: mean delta {tlp['mean_abs_delta']:.2f} > 5; "
+        f"v1 was ~45. Token-level sampling broke."
+    )
+    assert tlp["max_abs_delta"] <= 10, (
+        f"length-matching has outliers: max delta {tlp['max_abs_delta']} > 10"
+    )
+
+
+def test_v2_labels(q2_dataset_v2):
+    """Garbled examples carry label 1; grounded carry label 0."""
+    for ex in q2_dataset_v2["examples"]:
+        if ex["condition"] == "garbled":
+            assert ex["label"] == 1
+        else:
+            assert ex["condition"] == "grounded"
+            assert ex["label"] == 0
+
+
+def test_v2_balance(q2_dataset_v2):
+    """≥40 per class so probes are stable; garbled is unfiltered, grounded gets the ref filter."""
+    assert q2_dataset_v2["n_grounded"] >= 40
+    assert q2_dataset_v2["n_garbled"]  >= 40
+
+
+@pytest.fixture(scope="module")
+def q2_probes_v2():
+    if not os.path.exists(Q2_PROBES_V2):
+        pytest.skip(f"{Q2_PROBES_V2} not found — run probes on the v2 activations")
+    with open(Q2_PROBES_V2) as f:
+        return json.load(f)
+
+
+def test_v2_probes_per_layer_counts(q2_probes_v2):
+    n = q2_probes_v2["n_layers"]
+    assert len(q2_probes_v2["layer_results"]) == n
+    assert len(q2_probes_v2["shuffled_results"]) == n
+    for r in q2_probes_v2["layer_results"]:
+        assert 0.0 <= r["auc"] <= 1.0
+
+
+def test_v2_probes_best_layer_consistency(q2_probes_v2):
+    aucs = [r["auc"] for r in q2_probes_v2["layer_results"]]
+    assert int(np.argmax(aucs)) == q2_probes_v2["best_layer"]
+    assert abs(max(aucs) - q2_probes_v2["best_auc"]) < 1e-6
