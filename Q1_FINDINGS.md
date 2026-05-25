@@ -225,6 +225,41 @@ cancel out at the last position.
 Figures: `q1_figures/q1_head_decomp_l1.png`,
 `q1_figures/q1_head_decomp_l0.png`.
 
+### Sprint 1A.5 — MLP-out patching for Producer-Consumer (2026-05-25)
+
+**Hypothesis (from Sprint 1A head decomp).** Since L0 and L1 attention
+contribute ~0 at last position for the Producer-Consumer pair, the
+L1/last-position resid_pre peak (0.94) must come from MLP output. The most
+natural location is **L0's MLP at the last token position**, which would
+mean L0's MLP aggregates the multi-token pattern name into the
+last-position residual stream.
+
+**Method.** Run `activation_patch` with `component="mlp_out"` on the 4
+Producer-Consumer problems. Scan all (layer, position).
+
+**Result.** **Hypothesis disconfirmed.**
+
+| Cell                           | mlp_out avg effect |
+|--------------------------------|--------------------|
+| L0 / P2 (pattern-name token)   | **0.627**          |
+| L0 / P_last (truncated suffix) | 0.123              |
+| L1+ / any position             | < 0.10             |
+
+L0's MLP carries a large fraction of the *content-specific* component
+identified in Sprint 1A's control (0.63 here vs ~0.44 in the resid_pre
+control delta), but **at the pattern-name token (P2), not at the last
+position**. L1+ MLPs contribute nothing.
+
+The L1/last-position peak of 0.94 in the original `resid_pre` experiment
+for Producer-Consumer therefore remains mechanistically unattributed:
+neither L0/L1 attention nor any MLP at the last position accounts for it.
+The signal must arrive at L1/last via some other route — most plausibly
+attention later in the sequence routing the L0/P2 MLP output forward, but
+this is now a separate question for Sprint 1B+ (model scale or path-patching).
+
+Figure: same `q1_figures/q1_heatmap.png` style not regenerated for this
+single pair — raw data in `output_q1_mlp_producer.json`.
+
 ---
 
 ## Next steps
@@ -235,9 +270,11 @@ Figures: `q1_figures/q1_head_decomp_l1.png`,
       attention head carry the signal at L1 for the Producer-Consumer pair?
       (Done 2026-05-25; no single head carries it. L1's attention
       contribution is ~0 at last position; the signal lives upstream.)
-- [ ] Sprint 1A.5 (follow-up): patch `mlp_out` at L0 last position to test
+- [x] Sprint 1A.5 (follow-up): patch `mlp_out` at L0 last position to test
       whether L0's MLP aggregates the multi-token pattern name into the
-      last-position residual stream.
+      last-position residual stream. (Done 2026-05-25; L0/MLP carries
+      0.63 at P2 but only 0.12 at last position. The Producer-Consumer
+      L1/last-position peak remains unattributed.)
 - [ ] Sprint 1B — Replicate on pythia-410m (24 layers, d_model=1024)
   - Same 20 pairs + same control + same head decomposition
   - Expect either: still L0/P2 dominance (→ mechanism is robust to scale)
@@ -253,12 +290,14 @@ Figures: `q1_figures/q1_head_decomp_l1.png`,
 | `experiments/q1_activation_patching.py` | Primary experiment runner |
 | `experiments/q1_control.py`         | Random-token-at-P2 control |
 | `experiments/q1_head_decomp.py`     | Per-head attn patching at a layer |
+| `experiments/q1_mlp_producer.py`    | Sprint 1A.5: mlp_out patching for Producer-Consumer |
 | `experiments/q1_visualize.py`       | Heatmap + profile figures (original) |
 | `experiments/q1_visualize_extras.py`| Control + head-decomp figures |
 | `output_q1_patching.json`           | Full results (20 pairs, per-pair matrices) |
 | `output_q1_control.json`            | Control results, same 20 pairs |
 | `output_q1_head_decomp.json`        | L1 per-head decomp, Producer-Consumer |
 | `output_q1_head_decomp_L0.json`     | L0 per-head decomp, Producer-Consumer |
+| `output_q1_mlp_producer.json`       | Sprint 1A.5 MLP-out scan, Producer-Consumer |
 | `q1_figures/q1_heatmap.png`         | Original: 2D heatmap + profiles |
 | `q1_figures/q1_per_pair.png`        | Original: per-pair max effect |
 | `q1_figures/q1_control_heatmap.png` | Control: original / control / difference |
