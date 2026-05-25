@@ -12,6 +12,8 @@ import numpy as np
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 Q1_OUTPUT = os.path.join(ROOT, "output_q1_patching.json")
+Q1_CONTROL = os.path.join(ROOT, "output_q1_control.json")
+Q1_HEAD = os.path.join(ROOT, "output_q1_head_decomp.json")
 
 
 @pytest.fixture(scope="module")
@@ -22,6 +24,28 @@ def q1_data():
             "run experiments/q1_activation_patching.py first"
         )
     with open(Q1_OUTPUT) as f:
+        return json.load(f)
+
+
+@pytest.fixture(scope="module")
+def q1_control_data():
+    if not os.path.exists(Q1_CONTROL):
+        pytest.skip(
+            f"Q1 control output not found: {Q1_CONTROL} — "
+            "run experiments/q1_control.py first"
+        )
+    with open(Q1_CONTROL) as f:
+        return json.load(f)
+
+
+@pytest.fixture(scope="module")
+def q1_head_data():
+    if not os.path.exists(Q1_HEAD):
+        pytest.skip(
+            f"Q1 head decomp output not found: {Q1_HEAD} — "
+            "run experiments/q1_head_decomp.py first"
+        )
+    with open(Q1_HEAD) as f:
         return json.load(f)
 
 
@@ -111,4 +135,72 @@ def test_l0_peak_dominates(q1_data):
     assert l0 > best_mid * 0.75, (
         f"L0 ({l0:.3f}) is not clearly dominant over mid-layers ({best_mid:.3f}). "
         "This may indicate a change in the mechanism or a normalisation regression."
+    )
+
+
+# ---------- Control experiment (Sprint 1A) ----------
+
+def test_control_top_level(q1_control_data):
+    assert q1_control_data["experiment"] == "Q1_activation_patching_control"
+    for field in ("model", "n_layers", "control_token_mapping",
+                  "l0_p2_mean", "l0_p2_per_pair", "pair_results"):
+        assert field in q1_control_data, f"control output missing field {field!r}"
+
+
+def test_control_pair_results_shape(q1_control_data):
+    n_layers = q1_control_data["n_layers"]
+    for pair in q1_control_data["pair_results"]:
+        for k in ("swap_index", "l0_p2_effect", "control_token_str", "effect_matrix"):
+            assert k in pair, f"control pair missing key {k!r}"
+        arr = np.array(pair["effect_matrix"])
+        assert arr.ndim == 2 and arr.shape[0] == n_layers, (
+            f"control pair {pair.get('pair_id')}: effect_matrix shape {arr.shape}"
+        )
+
+
+def test_control_l0p2_per_pair_count(q1_control_data):
+    """One L0/P2 effect per (pair_id, problem) example."""
+    assert len(q1_control_data["l0_p2_per_pair"]) == \
+           len(q1_control_data["pair_results"])
+
+
+def test_control_l0p2_well_defined(q1_control_data):
+    """The headline metric must be finite and within a sane range."""
+    val = q1_control_data["l0_p2_mean"]
+    assert np.isfinite(val), f"control l0_p2_mean is not finite: {val}"
+    assert -1.0 < val < 1.5, f"control l0_p2_mean out of range: {val}"
+
+
+# ---------- Head decomposition (Sprint 1A) ----------
+
+def test_head_decomp_top_level(q1_head_data):
+    assert q1_head_data["experiment"] == "Q1_head_decomposition"
+    for field in ("model", "layer", "n_heads", "pair_id",
+                  "head_effects_last_pos_mean", "head_effects_all_pos_mean",
+                  "top_head", "per_problem"):
+        assert field in q1_head_data, f"head decomp missing field {field!r}"
+
+
+def test_head_decomp_array_lengths(q1_head_data):
+    n_heads = q1_head_data["n_heads"]
+    assert len(q1_head_data["head_effects_last_pos_mean"]) == n_heads
+    assert len(q1_head_data["head_effects_all_pos_mean"]) == n_heads
+    assert len(q1_head_data["ranked_heads"]) == n_heads
+
+
+def test_head_decomp_per_problem_shape(q1_head_data):
+    n_heads = q1_head_data["n_heads"]
+    for prob in q1_head_data["per_problem"]:
+        assert len(prob["head_effects_last_pos"]) == n_heads
+        assert len(prob["head_effects_all_pos"]) == n_heads
+        assert np.isfinite(prob["clean_logit_diff"])
+        assert np.isfinite(prob["corrupted_logit_diff"])
+
+
+def test_head_decomp_top_head_consistency(q1_head_data):
+    """`top_head` must be the argmax of head_effects_last_pos_mean."""
+    last = np.array(q1_head_data["head_effects_last_pos_mean"])
+    assert int(last.argmax()) == q1_head_data["top_head"], (
+        f"top_head {q1_head_data['top_head']} does not match argmax {int(last.argmax())} "
+        f"of head_effects_last_pos_mean"
     )

@@ -1,8 +1,15 @@
 # Q1 Findings — Where Does Retrieved Context Enter the Residual Stream?
 
 **Model**: EleutherAI/pythia-160m (12 layers, d_model=768)
-**Date**: 2026-05-15
-**Status**: Initial result. Replication on pythia-410m pending.
+**Dates**: 2026-05-15 (initial), 2026-05-25 (Sprint 1A — control + head decomposition)
+**Status**:
+- Initial L0/P2 result holds.
+- Control experiment refines the interpretation: ~half of the L0/P2 effect is
+  position-specific (broken-repetition prior), ~half is content-specific.
+- L1 head decomposition shows L1's *attention layer* contributes ~0 at last
+  position for Producer-Consumer — the original "L1 last-position peak" was
+  the cumulative residual-stream content arriving at L1, not L1's own work.
+- Replication on pythia-410m: pending Sprint 1B.
 
 ---
 
@@ -124,17 +131,118 @@ mid-layer, we have a phase transition in mechanism.
 
 ---
 
+## Sprint 1A — Control and Head Decomposition (2026-05-25)
+
+### Control experiment — content vs. position specificity
+
+**Method.** For each of the 20 (clean, corrupted) pairs, replace the clean
+prompt's position-2 token (the pattern-name token, e.g. ` Circuit`) with a
+random unrelated single-token word (` banana`, ` yellow`, ` tomato`,
+` mountain`, ` kitchen`). Capture activations from this perturbed clean
+prompt and patch them into the corrupted forward pass. Normalise using the
+*original* `clean_logit_diff − corrupted_logit_diff` so the metric stays on
+the same scale as the original experiment.
+
+**Predictions.**
+- Content interpretation (the pattern-name embedding carries the signal):
+  control effect at L0/P2 should drop to ≤0.20.
+- Position interpretation (anything that isn't the corrupted-pattern token
+  at P2 is enough): control effect at L0/P2 should stay near the original
+  value (~0.90).
+
+**Result.** Verdict: **partial position-specificity.**
+
+| Quantity                          | Original (May 15) | Control (May 25) |
+|-----------------------------------|-------------------|------------------|
+| Avg L0/P2 normalised effect       | 0.901             | **0.463**        |
+| Per-pair spread (min / max / std) | —                 | 0.26 / 0.68 / 0.11 |
+| Peak (layer, position)            | L0, P2            | L0, P2           |
+| Layer-max profile (L0 → L11)      | 0.90 → 0.03 (decreasing) | 0.46 → 0.02 (decreasing) |
+
+**Interpretation.**
+- About **half** of the original L0/P2 effect (0.46 / 0.90 ≈ 51%) is
+  *position-specific*: replacing P2 with any non-corrupted token recovers
+  the answer. Most plausibly this is the model's repetition-suppression
+  prior — when the corrupted prompt's pattern-name token at P2 is replaced
+  with anything else, the model stops being pulled toward repeating the
+  corrupted name.
+- The remaining **~0.44 normalised units** at L0/P2 is *content-specific*:
+  patching the actual clean pattern-name token gives 0.44 more recovery
+  than patching a random token. The pattern-name embedding does carry
+  pattern-specific information; it is not the whole story.
+- The **shape of the layer profile is preserved** in the control: peak at
+  L0, monotonic decrease to L11. The L0-dominance finding is robust to
+  this perturbation.
+
+**Refined claim.** L0/P2 is the causal locus of the patching effect, and
+it has two roughly equal components: a position-specific component
+(modulating the repetition prior over corrupted-name continuation) and a
+content-specific component (the clean pattern-name embedding's
+contribution).
+
+Figures: `q1_figures/q1_control_heatmap.png`,
+`q1_figures/q1_control_l0p2_per_pair.png`.
+
+### L1 (and L0) attention-head decomposition
+
+**Why this run.** The May 15 result showed that the Producer-Consumer vs.
+Publish-Subscribe pair was the exception: its causal peak shifted from
+L0/P2 to L1/last-position with avg max effect 0.937. The on-deck
+hypothesis was that one attention head at L1 reads the multi-token
+` Pro`/` Publ` prefixes and disambiguates them.
+
+**Method.** For the Producer-Consumer pair (4 problems), patch
+`blocks.{L}.attn.hook_z` per head into the corrupted forward pass, at
+last position only (where the original peak appeared) and at all positions.
+Run for L = 0 and L = 1. n_heads = 12, d_head = 64.
+
+**Result.** **No single attention head carries the signal at last position.**
+
+| Layer | All-heads patched at last position | Top single-head effect | Max |head| effect across all positions |
+|-------|---|---|---|
+| L0    | −0.009 | H3: +0.003 | H0: −0.226 (sign disagreement across heads) |
+| L1    | −0.003 | H5: +0.008 | H6: −0.105 |
+
+The per-head effects at the last position are all in [−0.005, +0.009] —
+essentially noise. The all-heads patch at last position is also near zero
+for both layers. When patched at *all* positions, several heads at each
+layer show much larger magnitudes (|effect| up to 0.23 at L0/H0), but with
+mixed signs — clean and corrupted attention patterns differ globally but
+cancel out at the last position.
+
+**Interpretation.**
+- The 0.937 L1/last-position peak from the original `resid_pre` experiment
+  was **not** L1's attention layer doing disambiguation work. L1's attention
+  contributes ~0 to the last-position residual.
+- The L1/last-position causal effect must therefore come from **residual
+  stream content already present at L1's input** — i.e., the embedding at
+  the last position plus L0's attention + L0's MLP contributions there.
+- L0's per-head attention at last position is also ~0, so the open
+  hypothesis is that **L0's MLP at the last position is what aggregates the
+  multi-token pattern name** into the last-position residual stream. This
+  is the natural Sprint 1A.5 follow-up: patch `mlp_out` at L0 to test.
+
+Figures: `q1_figures/q1_head_decomp_l1.png`,
+`q1_figures/q1_head_decomp_l0.png`.
+
+---
+
 ## Next steps
 
-- [ ] Replicate on pythia-410m (24 layers, d_model=1024, ~800 MB)
-  - Same 20 pairs
-  - Expect either: still layer 0 (→ mechanism is robust to scale) or
-    a mid-layer peak (→ deeper models develop actual retrieval circuits)
-- [ ] Check `attn_out` component instead of `resid_pre` — does any specific
-  attention head carry the signal at layer 1 for the Producer-Consumer pair?
-- [ ] Control experiment: shuffle the token at position 2 to a random
-  unrelated token; verify patching effect drops to ~0.
-- [ ] Write Q1 LessWrong post draft using this result as the core finding.
+- [x] Control experiment: shuffle the token at position 2 to a random
+      unrelated token. (Done 2026-05-25; partial position-specificity.)
+- [x] Check `attn_out` component instead of `resid_pre`: does any specific
+      attention head carry the signal at L1 for the Producer-Consumer pair?
+      (Done 2026-05-25; no single head carries it. L1's attention
+      contribution is ~0 at last position; the signal lives upstream.)
+- [ ] Sprint 1A.5 (follow-up): patch `mlp_out` at L0 last position to test
+      whether L0's MLP aggregates the multi-token pattern name into the
+      last-position residual stream.
+- [ ] Sprint 1B — Replicate on pythia-410m (24 layers, d_model=1024)
+  - Same 20 pairs + same control + same head decomposition
+  - Expect either: still L0/P2 dominance (→ mechanism is robust to scale)
+    or a mid-layer peak (→ deeper models develop actual retrieval circuits)
+- [ ] Sprint 1C — Q1 LessWrong post draft.
 
 ---
 
@@ -142,8 +250,18 @@ mid-layer, we have a phase transition in mechanism.
 
 | File | Purpose |
 |---|---|
-| `experiments/q1_activation_patching.py` | Experiment runner |
-| `experiments/q1_visualize.py` | Heatmap + profile figures |
-| `output_q1_patching.json` | Full results (20 pairs, per-pair matrices) |
-| `q1_figures/q1_heatmap.png` | 2D heatmap + layer/position profiles |
-| `q1_figures/q1_per_pair.png` | Per-pair max effect bar chart |
+| `experiments/q1_activation_patching.py` | Primary experiment runner |
+| `experiments/q1_control.py`         | Random-token-at-P2 control |
+| `experiments/q1_head_decomp.py`     | Per-head attn patching at a layer |
+| `experiments/q1_visualize.py`       | Heatmap + profile figures (original) |
+| `experiments/q1_visualize_extras.py`| Control + head-decomp figures |
+| `output_q1_patching.json`           | Full results (20 pairs, per-pair matrices) |
+| `output_q1_control.json`            | Control results, same 20 pairs |
+| `output_q1_head_decomp.json`        | L1 per-head decomp, Producer-Consumer |
+| `output_q1_head_decomp_L0.json`     | L0 per-head decomp, Producer-Consumer |
+| `q1_figures/q1_heatmap.png`         | Original: 2D heatmap + profiles |
+| `q1_figures/q1_per_pair.png`        | Original: per-pair max effect |
+| `q1_figures/q1_control_heatmap.png` | Control: original / control / difference |
+| `q1_figures/q1_control_l0p2_per_pair.png` | Control: per-pair L0/P2 bar chart |
+| `q1_figures/q1_head_decomp_l1.png`  | L1: per-head bar chart (last-pos + all-pos) |
+| `q1_figures/q1_head_decomp_l0.png`  | L0: per-head bar chart (last-pos + all-pos) |
