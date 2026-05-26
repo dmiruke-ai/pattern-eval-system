@@ -4,11 +4,13 @@
 **Dates**:
 - 2026-05-25 (Sprint 2A–2C: dataset → activations → probes; **length confound, AUC=1.0 from L1**)
 - 2026-05-25 (Sprint 2A.5: length-matched re-run; **clean probe, AUC=0.50→0.83→0.97→1.00 across L0→L3**)
+- 2026-05-26 (Sprint 2D: steering vector intervention; **causal asymmetry confirmed**)
 
-**Status**: **Sprint 2A.5 cleared the length confound.** The retrieval-presence
-feature is real and linearly readable from `resid_pre` starting at L1, saturated
-by L3. Shuffled-control AUC stays near chance. Sprint 2D (steering vector
-intervention) is now unblocked.
+**Status**: **COMPLETE through Sprint 2D.** The retrieval-presence feature is
+real (L1=0.83, L3=1.00 AUC; shuffled control at chance). Steering validation
+shows the L3 direction is causally upstream in the grounded→garbled direction
+(dose-response, p=0.031/0.010 at α=20/40) but null garbled→grounded (floor
+effect). Sprint 2E: write the LessWrong narrative draft.
 
 ---
 
@@ -230,37 +232,76 @@ at L3 is a clean target for Sprint 2D (steering vector).
 
 ---
 
-## Sprint 2D — Steering (UNBLOCKED)
+## Sprint 2D — Steering (2026-05-26, DONE)
 
-With a confident probe direction at L1–L3, the next sprint is a steering-
-vector intervention:
+**Setup.** Probe direction trained at L3 on the v2 dataset
+(probe_train_accuracy=1.0, direction_norm≈1.0). 20 pairs sampled per class
+(seed 42). Intervention: add `α · w_probe` to the L3 residual at the last
+prompt position for garbled prompts ("garbled→grounded"), subtract for grounded
+prompts ("grounded→garbled"). Score = number of pattern-component references in
+the 40-token completion (same metric as the dataset filter). Wilcoxon
+signed-rank test vs. baseline. Runtime: ~985 s.
 
-- Train the probe direction at L3 on the v2 dataset.
-- For each garbled prompt: add `α · w_probe` to the L3 residual at the
-  last prompt position and check whether the completion shifts toward
-  "I have a real pattern" generations (i.e., references components,
-  uses pattern-name phrasing).
-- For each grounded prompt: subtract `α · w_probe` and check whether
-  the completion shifts toward generic-completion behavior.
+Code: `experiments/q2_steer.py`. Output: `output_q2_steering.json`.
 
-Causal validation distinguishes "the feature is present" from "the
-model uses the feature." Numeric criteria and full method to be
-written when the sprint starts.
+### Results
+
+**Grounded → garbled (subtract probe direction)**
+
+| α | Baseline mean | Steered mean | Δ | p (Wilcoxon) |
+|---|---|---|---|---|
+| 10 | 2.30 | 1.95 | −0.35 | 0.071 |
+| 20 | 2.30 | 1.80 | −0.50 | **0.031** |
+| 40 | 2.30 | 1.55 | −0.75 | **0.010** |
+
+Dose-response. α=20 and α=40 are statistically significant (p < 0.05). Erasing
+the "retrieval-coherence" direction from L3 causally suppresses component
+references in the completion.
+
+**Garbled → grounded (add probe direction)**
+
+| α | Baseline mean | Steered mean | Δ | p (Wilcoxon) |
+|---|---|---|---|---|
+| 10 | 0.15 | 0.20 | +0.05 | 0.49 |
+| 20 | 0.15 | 0.25 | +0.10 | 0.34 |
+| 40 | 0.15 | 0.20 | +0.05 | 0.49 |
+
+Null at all α. Injecting the probe direction into a garbled prompt barely moves
+the component-reference count.
+
+### Interpretation — causal asymmetry
+
+The grounded→garbled result establishes that the L3 probe direction is
+**causally upstream** of component-reference behaviour. Erasing it degrades
+output monotonically and significantly.
+
+The garbled→grounded null has two consistent readings:
+
+1. **Floor effect.** Garbled completions start near zero references; the count
+   cannot go negative, so there is no room to detect suppression in the opposite
+   direction. More importantly, injecting the probe direction into a gibberish
+   context doesn't supply the missing pattern-specific content — the rest of
+   the network has nothing to reference.
+2. **Asymmetric causal structure.** The feature is necessary but not sufficient
+   for grounded behaviour. The probe direction encodes "this context is coherent",
+   but coherent context also requires the right content; the direction alone
+   cannot substitute for it.
+
+Either reading is consistent: you can erase the coherence signal from a real
+context; you cannot synthesise retrieval from a gibberish one by inserting the
+direction alone.
 
 ### Open questions
 
-1. **Coherent-but-irrelevant retrieval.** Replace the garbled condition
-   with "context for a *different* problem" (same problem statement, but
-   a Pattern: block from an unrelated pattern). Does the probe still
-   separate? If so, it's a "context is grammatically coherent" feature,
-   not a "context is *relevant*" feature.
-2. **Layer-3 vs Layer-1 mechanism.** L1 carries most of the signal
-   (0.83 AUC after one attention layer). What is L1's attention
-   attending *to* to compute this feature? Path patching from L1
+1. **Coherent-but-irrelevant retrieval.** Replace the garbled condition with
+   "context for a *different* problem" (same problem, Pattern: block from an
+   unrelated pattern). Does the probe still separate? If yes → "context is
+   grammatically coherent" feature, not "context is *relevant*".
+2. **Layer-3 vs Layer-1 mechanism.** L1 carries most of the signal (AUC 0.83
+   after one attention layer). What is L1 attending *to*? Path patching from L1
    would localise.
-3. **Scale.** Q1B repeats the patching experiments on pythia-410m;
-   the same dataset + probe pipeline would test whether the L3
-   saturation point shifts proportionally to depth or stays fixed.
+3. **Scale.** Replicate the probe pipeline on pythia-410m. Does the L3
+   saturation point shift proportionally to depth or stay fixed?
 
 ---
 

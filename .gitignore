@@ -36,3 +36,6 @@ Thumbs.db
 .llm_cache/
 .test_cache/
 .chroma_*/
+
+# Large binary activation files
+output_*.npz
