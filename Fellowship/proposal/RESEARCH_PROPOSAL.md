@@ -1,0 +1,115 @@
+# Research Proposal — Mechanistic Interpretability of Retrieval-Augmented Generation
+
+**Applicant:** Dattaram Miruke
+**Project:** Where Does Retrieved Context Live? Causal Mechanisms of RAG Grounding in LLMs
+**Date:** May 2026
+
+---
+
+## 1. Motivation
+
+Retrieval-augmented generation (RAG) is among the most widely deployed techniques for reducing LLM hallucination. Despite its practical prevalence, there is almost no mechanistic understanding of *how* retrieved context influences the residual stream. Prior mechanistic interpretability work (Wang et al. 2022; Meng et al. 2022; Conmy et al. 2023) has mapped fact-recall circuits in closed-book settings. RAG introduces a fundamentally different computational challenge: the model must *prefer* in-context evidence over its parametric memory. When it fails to do so — the hallucination case — the failure must have a mechanistic explanation.
+
+This project directly asks: at which layer, position, and component does retrieved context become causally active in the model's computation? And can we detect the failure mode (context-ignored) from internal activations before reading the output?
+
+These are not only scientifically interesting questions — they have direct safety implications. A probe that reliably detects "this model is ignoring its context" could serve as an online faithfulness monitor for RAG deployments.
+
+---
+
+## 2. Completed Work
+
+### 2.1 Q1 — Causal Locus of Retrieved Context (Activation Patching)
+
+**Setup.** I built a 20-pair dataset of pattern-retrieval prompts using pythia-160m with TransformerLens. Each pair consists of a *clean* prompt (correct pattern in context) and a *corrupted* prompt (wrong pattern in context). For each (layer, position) cell, I patched the clean activation into the corrupted forward pass and measured the normalised logit-difference recovery (0 = patch had no effect, 1 = patch fully restored the clean answer).
+
+**Result.** The dominant causal locus is **layer 0, position 2** — the residual stream before the first attention computation, i.e., the token embedding of the retrieved pattern's name. The peak patching effect is 0.901; the layer profile decays monotonically to 0.028 at the final layer. There is no mid-layer peak.
+
+**Replication.** The same experiment on pythia-410m (24 layers, d_model=1024) gives a peak of 0.897 at the same L0/P2 cell, with similarly monotone decay (effect = 0.014 at L23). The finding is scale-invariant across 160m and 410m.
+
+**Control.** Replacing the clean pattern-name token with a random unrelated token at P2 yields a patching effect of ~0.46 (vs. 0.90 original). This decomposes the total effect: ~51% position-specific (repetition-suppression prior — any non-corrupted token at P2 recovers some signal) and ~49% content-specific (the actual pattern-name embedding contributes an additional ~0.44 units of recovery).
+
+**Anomaly.** The Producer-Consumer vs Publish-Subscribe pair shows a L1/last-position peak (0.94) that is not explained by per-head attention patching (all heads contribute ≈0 at last position) nor by L0/L1 MLP-out patching at the last position (effect 0.12). The signal must arrive at L1/last via a path not yet localised. Path patching is the immediate next step.
+
+### 2.2 Q2 — Linear Probe and Steering Vector for Context Coherence
+
+**Setup.** I trained per-layer logistic regression probes on pythia-160m residual-stream activations (`resid_pre` at the final prompt token), distinguishing *grounded* (real retrieved context) from *garbled* (length-matched, token-count-matched random-token context) conditions. 187 examples (82 grounded, 105 garbled) from 21 patterns × 5 problems.
+
+**Result.** After fixing a length-confound in the initial dataset (a textbook probing artifact that gave spurious AUC=1.0 from L1):
+
+| Layer | AUC (real labels) | AUC (shuffled) |
+|-------|-------------------|----------------|
+| 0     | 0.500             | 0.500          |
+| 1     | **0.829**         | 0.529          |
+| 3     | **1.000**         | 0.389          |
+| 4–11  | 1.000             | 0.30–0.45      |
+
+L0 is chance (expected — token embeddings for both conditions share the final ":" token). L1 achieves 0.83 after a single attention layer. L3 saturates at 1.00.
+
+**Causal validation.** Steering via the L3 probe direction (α ∈ {10, 20, 40}):
+- *Grounded → garbled* (subtracting the direction): component-reference count drops by −0.35/−0.50/−0.75 (p = 0.071/0.031/0.010 by Wilcoxon). Dose-response with two significant levels.
+- *Garbled → grounded* (adding the direction): Δ ≈ +0.05–0.10 (p > 0.34, null at all α).
+
+The causal asymmetry establishes that the L3 direction is *necessary but not sufficient* for grounded behavior — consistent with "context coherence is a prerequisite, but the actual content must also be present."
+
+---
+
+## 3. Proposed Work
+
+### 3.1 Q1 Scale-up: Do Mid-Layer Circuits Emerge?
+
+The 160m and 410m results both show L0 dominance. The natural next question is whether this changes at 1.4b or 6.9b. The working hypothesis is that larger models, trained on more data, develop genuine mid-layer retrieval circuits — attention heads that read the context block and route its content to the answer position. If so, there should be a *phase transition*: at some parameter count, the layer profile gains a mid-layer peak. Concretely:
+
+- Run the same 20-pair activation patching experiment on pythia-1.4b and pythia-6.9b
+- Decompose any mid-layer peaks via head attribution (per-head `attn_out` patching)
+- Test whether the scale transition is smooth (gradual mid-layer emergence) or sharp (sudden circuit formation)
+
+### 3.2 Q2 Generalisation: Coherent-but-Irrelevant Retrieval
+
+The current garbled condition is *gibberish*. A harder and more realistic test is "coherent but irrelevant" — the context block is real, grammatically correct text from a different domain. Does the L3 probe still separate? If yes, the probe detects "context is task-relevant", not just "context is grammatically structured." This matters for the hallucination-detection application: deployed RAG systems sometimes retrieve topically-adjacent but answer-irrelevant documents.
+
+### 3.3 Q3: CoT Faithfulness in Retrieval-Augmented Design
+
+When a model generates chain-of-thought reasoning to justify a pattern selection ("I chose Circuit Breaker because it handles transient failures..."), does that reasoning faithfully reflect the actual computation (the L0/P2 token embedding plus L3 coherence check), or is it a post-hoc confabulation?
+
+Following Lanham et al. (2023) and Turpin et al. (2023), I will test this via:
+
+1. **Early-exit test**: Truncate the CoT mid-reasoning. Does the final answer change? If not, the CoT was not in the causal path.
+2. **Activation patching + CoT**: Run activation patching (clean vs corrupted context) while the model generates CoT. If the patching effect at L0/P2 causes a different *answer* but the same *stated reasoning*, that is direct evidence of CoT unfaithfulness.
+3. **Mechanistic vs behavioral faithfulness**: Compare what the CoT *says* (behavioral) against what the activations *show* (mechanistic). Discrepancies are unfaithfulness events.
+
+### 3.4 Path Patching: Localise the L1/Last-Position Anomaly
+
+The unresolved Producer-Consumer L1/last peak requires path patching — tracing which specific computational path (token → attention head → MLP → residual position) carries the causal signal. This is a self-contained experiment using TransformerLens's `path_patch` API and may reveal a second, parallel retrieval mechanism operating at the multi-token-prefix level.
+
+---
+
+## 4. Timeline
+
+| Week | Work |
+|------|------|
+| 1–2  | Q1 scale-up: 1.4b replication + path patching for L1 anomaly |
+| 3–4  | Q3 CoT faithfulness: early-exit + activation-patching tests |
+| 5–6  | Q2 generalisation: coherent-but-irrelevant retrieval condition |
+| 7    | Q1 LessWrong post (draft complete); Q2 LW post |
+| 8    | Q3 LW post; final codebase cleanup and documentation |
+
+---
+
+## 5. Connection to Anthropic's Research
+
+- **Mechanistic interpretability** (Elhage et al. 2021; Olah et al. 2020): This work applies the circuit-finding methodology to a practical capability (RAG) that has not yet been mechanistically studied.
+- **Superposition and linear representations** (Elhage et al. 2022): The L3 probe direction for context coherence is a candidate linear feature; testing it in the framework of sparse autoencoders (Templeton et al. 2024) is a natural extension.
+- **CoT faithfulness** (Lanham et al. 2023; Turpin et al. 2023): Q3 directly extends these Anthropic-authored results to the retrieval-augmented setting.
+- **Scalable oversight**: A reliable context-coherence probe (Q2) could serve as a lightweight faithfulness monitor for production RAG deployments.
+
+---
+
+## 6. References
+
+- Elhage et al. (2021). A Mathematical Framework for Transformer Circuits.
+- Meng et al. (2022). ROME: Locating and Editing Factual Associations in GPT.
+- Conmy et al. (2023). Towards Automated Circuit Discovery for Mechanistic Interpretability.
+- Lanham et al. (2023). Measuring Faithfulness in Chain-of-Thought Reasoning. *Anthropic*.
+- Turpin et al. (2023). Language Models Don't Always Say What They Think. *Anthropic*.
+- Templeton et al. (2024). Scaling Monosemanticity: Extracting Interpretable Features from Claude 3 Sonnet. *Anthropic*.
+- Wang et al. (2022). Interpretability in the Wild: a Circuit for Indirect Object Identification in GPT-2 Small.

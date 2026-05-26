@@ -1,3 +1,11 @@
+<!-- POSTING NOTE (2026-05-26)
+STATUS: POSTING-READY
+GitHub URL verified: https://github.com/mirdattamir/pattern-eval-system (confirmed via `git remote -v`)
+All section references, figure paths, and script names are consistent with master branch.
+Q2 forward-reference in §10 ("now done through Sprint 2A.5...") is accurate as of 2026-05-26.
+To post: copy from the H1 title below through end of file. No edits needed.
+-->
+
 # Where Does Retrieved Pattern Context Enter the Residual Stream? A Mech-Interp Sprint on Pythia-160m
 
 *Draft for LessWrong / Alignment Forum. Last updated 2026-05-26.*
