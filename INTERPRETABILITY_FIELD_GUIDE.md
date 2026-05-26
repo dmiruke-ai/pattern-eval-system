@@ -802,3 +802,331 @@ Before running any interpretability experiment, verify:
 ---
 
 *This document synthesizes the field as of May 2026. For the latest results see: this project's Q1/Q2 findings (`Q1_FINDINGS.md`, `Q2_FINDINGS.md`), the LessWrong drafts (`Q1_LESSWRONG_DRAFT.md`, `Q2_LESSWRONG_DRAFT.md`), and the Fellowship package (`Fellowship/`).*
+
+---
+
+## Appendix B: Diagrams
+
+### B.1 The Transformer Residual Stream
+
+```
+INPUT TOKENS
+     │
+     ▼
+┌─────────────┐
+│  Embedding  │  token_embed + pos_embed → resid[0]
+└──────┬──────┘
+       │ resid_pre[L0]
+       ▼
+┌──────────────────────────────────────────┐  Layer 0
+│  ┌─────────────┐   ┌─────────────────┐   │
+│  │  Attention  │   │       MLP       │   │
+│  │  (8 heads)  │   │  (d_mlp = 3×d)  │   │
+│  └──────┬──────┘   └────────┬────────┘   │
+│    attn_out[L0]         mlp_out[L0]      │
+│         │                   │            │
+│         └────────┬──────────┘            │
+│                  │  added to resid       │
+└──────────────────┼───────────────────────┘
+                   │ resid_post[L0] = resid_pre[L0] + attn_out[L0] + mlp_out[L0]
+                   │ resid_pre[L1]  (same tensor)
+                   ▼
+              [Layer 1]  ... repeats for each layer ...
+                   │
+                   ▼
+              [Layer N-1]
+                   │ resid_post[N-1]
+                   ▼
+┌─────────────┐
+│  LayerNorm  │
+│  Unembed    │  → logits over vocabulary
+└─────────────┘
+```
+
+**What patching does:** When we patch `resid_pre[L, P]`, we are replacing the entire accumulated state at layer L, position P, with the clean run's state. This measures: "how much does everything written to the residual stream at position P up through layer L-1 matter?"
+
+---
+
+### B.2 Activation Patching Heat Map (Q1 Results)
+
+```
+Position:   0     1     2     3     4     5     6     7     8  ...  last
+         [<BOS>] [The] [Pro] [duc] [er ] [Con] [sum] [er ] [pat]... [?]
+
+Layer 0:  0.00  0.00  0.90  0.04 -0.01 -0.04  0.01 -0.02  0.00 ...  0.06
+Layer 1:  0.00  0.00  0.81  0.04 -0.02 -0.04  0.01  0.00 -0.01 ...  0.94 ←peak
+Layer 2:  0.00  0.00  0.77  0.05 -0.01 -0.04  0.01 -0.01  0.00 ...  0.05
+Layer 3:  0.00  0.00  0.71  0.03 -0.01 -0.03  0.01  0.00  0.00 ...  0.03
+...
+Layer 11: 0.00  0.00  0.03  0.00  0.00  0.00  0.00  0.00  0.00 ...  0.02
+
+Legend: values are normalised recovery (1.0 = full recovery of logit diff)
+```
+
+**Reading the diagram:**
+- **Hot cell at L0/P2:** The pattern-name token's residual state at layer 0 is the primary locus.
+- **Secondary peak at L1/last:** The model has, by layer 1, propagated pattern-identity to the last position — used for final prediction.
+- **Monotonic decay at P2:** Information decays as it gets "used up" by subsequent layers.
+
+---
+
+### B.3 L0 Component Decomposition (Sprint 1C: Path Patching)
+
+```
+resid_post[L0, last] = embed[last] + attn_out[L0, last] + mlp_out[L0, last]
+
+Component patching recovery (producer_vs_pubsub, 4 problems avg):
+
+    resid_post  ████████████████████████████████████████████████▌  1.247
+    mlp_out     ████████████████████████████████████████████████   1.057
+    attn_out    ▏                                                  -0.067
+
+    (negative bar = patching HURTS relative to corrupted baseline)
+```
+
+**What this means:**
+- `mlp_out` alone recovers >100% of the logit diff (super-recovery, the MLP is the carrier)
+- `attn_out` is slightly anti-informative — the attention at the last position is not the mechanism
+- **Resolves the puzzle:** The L1/last resid_pre peak (0.937) is explained by the L0/last MLP, not by an induction-head copy from P2
+
+---
+
+### B.4 Q2 Probe AUC Across Layers
+
+```
+AUC
+1.0 │                           ●●●●●●●●●●  (grounded vs garbled)
+    │                     ●
+0.9 │               ●
+    │
+0.8 │         ●
+    │
+0.7 │
+    │
+0.6 │
+    │
+0.5 │   ●         ○ ○ ○ ○ ○ ○ ○ ○ ○ ○ ○  (shuffled control)
+    └──────────────────────────────────────
+    L0    L1    L2    L3    L4  ...  L11
+
+● = real labels   ○ = shuffled labels
+```
+
+**Key features:**
+- Chance at L0 → linear rise → perfect at L3
+- Shuffled control stays at chance throughout (no confound)
+- The "phase transition" from chance to perfect happens between L1 and L3
+
+---
+
+### B.5 Steering Vector Dose-Response (Q2)
+
+```
+Grounding score (mean correct pattern mentions per response)
+
+Baseline   ████████████████████████  2.30
+α=10       ████████████████████     1.95  p=0.071
+α=20       ██████████████████       1.80  p=0.031 *
+α=40       ███████████████          1.55  p=0.010 **
+
+(direction: grounded → garbled via anti-grounding vector)
+
+Garbled → Grounded (pro-grounding vector):
+Baseline   ▌                         0.15
+α=10       ▊                         0.20  p=0.492
+α=20       █                         0.25  p=0.338
+α=40       ▊                         0.20  p=0.492
+```
+
+**Interpretation:** Injecting the anti-grounding direction causes a statistically significant, dose-dependent degradation. The reverse direction shows a floor effect — steering can't inject content the model doesn't have.
+
+---
+
+### B.6 Probing Pipeline (end-to-end)
+
+```
+┌────────────────────────────────────────────┐
+│  DATASET GENERATION                         │
+│  Pattern descriptions × {grounded, garbled} │
+│  Length-matched (Sprint 2A.5 fix)           │
+└───────────────────┬────────────────────────┘
+                    │ 187 labeled prompts
+                    ▼
+┌────────────────────────────────────────────┐
+│  ACTIVATION COLLECTION                      │
+│  Forward pass through pythia-160m           │
+│  Cache resid_post at all 12 layers          │
+│  Pool over sequence → [n, n_layers, d_model]│
+└───────────────────┬────────────────────────┘
+                    │
+                    ▼
+┌────────────────────────────────────────────┐
+│  PROBE TRAINING (per layer)                 │
+│  LogisticRegression on [n, 768]             │
+│  80/20 train/test split                     │
+│  AUC on test set                            │
+│  Repeat with shuffled labels (control)      │
+└───────────────────┬────────────────────────┘
+                    │ Best layer: L3 (AUC=1.0)
+                    ▼
+┌────────────────────────────────────────────┐
+│  STEERING VECTOR EXTRACTION                 │
+│  direction = mean(grounded_acts[L3])        │
+│            - mean(garbled_acts[L3])         │
+│  norm: ‖direction‖₂                        │
+└───────────────────┬────────────────────────┘
+                    │
+                    ▼
+┌────────────────────────────────────────────┐
+│  CAUSAL VALIDATION                          │
+│  Add α × direction to resid_post[L3]       │
+│  Measure grounding score in generated text  │
+│  Wilcoxon test vs. unsteered baseline       │
+└────────────────────────────────────────────┘
+```
+
+---
+
+### B.7 Circuit Hypothesis — IOI Example (from literature)
+
+```
+PROMPT: "Mary gave a book to John; she gave it to ___"
+
+Layer 0-3 (Duplicate/Previous Token Heads):
+  [Mary] [gave] [a] [book] [to] [John] [;] [she] [gave] [it] [to] [___]
+     │                           │
+     └──── marks "Mary" as       └──── marks "John" as
+           duplicate entity            duplicate entity
+
+Layer 7-10 (S-Inhibition Heads):
+  Subject = "Mary" → SUPPRESS "Mary" from output candidates
+  ┌─────────────────────────────────────────┐
+  │  Output distribution: Mary ▼ suppressed │
+  │                       John ▲ promoted   │
+  └─────────────────────────────────────────┘
+
+Layer 9-11 (Name-Mover Heads):
+  Attend to non-suppressed entity → copy "John" to final position
+     ┌─────────────────────────────────┐
+     │  [___] ← attends to ← [John]   │
+     └─────────────────────────────────┘
+
+Output: "John" (probability 0.72 vs "Mary" 0.04)
+```
+
+This circuit was validated by patching each head's output and measuring the logit difference between "John" and "Mary".
+
+---
+
+## Appendix C: Connection to the Dashboard UI
+
+The interpretability techniques described in this guide connect directly to what is visualized in the Streamlit dashboard at `http://localhost:8501`. Here is the mapping:
+
+### C.1 Dashboard Panels and Their Interpretability Counterparts
+
+```
+DASHBOARD PANEL                     INTERPRETABILITY TECHNIQUE
+─────────────────────────────────────────────────────────────────────
+"Pattern Retrieval"                 → Semantic similarity (embedding space)
+  Shows: top-K retrieved patterns      Related to: SAE feature activation
+  Displays: relevance scores           (which patterns co-activate features?)
+
+"Pattern Composition Graph"         → Circuit visualization
+  Shows: pattern dependency graph      The graph IS a circuit diagram:
+  Nodes: patterns/components           nodes = components, edges = information flow
+  Edges: data flow between patterns    Equivalent to drawing the IOI circuit above
+
+"Evaluation Score Breakdown"        → Faithfulness metrics
+  Shows: completeness, constraints,    Mirrors Section 6: ROAR (remove a pattern,
+  failure modes, compatibility         score drops), Sparsity (few issues = sparse
+                                        explanation), Simulatability (human readable)
+
+"LLM Reasoning Trace"               → Logit Lens / Tuned Lens
+  Shows: step-by-step rationale        Each "reasoning step" in the trace
+  for pattern selection                corresponds to one layer's contribution
+                                        to the final prediction
+
+"Hallucination Detection"           → Q2 probe / grounding detector
+  Shows: invented vs retrieved        Flags components not in retrieved patterns
+  components in the design            ≡ high anti-grounding direction activation
+
+"Attention Heatmap" (Phase 1)       → Attention visualization (Section 4.4)
+  Shows: which pattern tokens         WARNING: attention ≠ causation
+  the model attends to                Validate with patching (Section 5.1)
+```
+
+### C.2 How to Read the Composition Graph as a Circuit
+
+The "Pattern Composition Graph" in the dashboard displays:
+
+```
+┌──────────────────────────────────────────────────┐
+│  DASHBOARD "Composition Graph"                    │
+│                                                   │
+│   [Circuit Breaker] ──────► [Retry Backoff]       │
+│          │                                        │
+│          ▼                                        │
+│   [Rate Limiter] ──────────► [Bulkhead]           │
+│                                                   │
+│   Edge types:  ──► uses    ═══► depends_on        │
+└──────────────────────────────────────────────────┘
+```
+
+This is structurally identical to a mechanistic circuit diagram:
+- **Nodes** = computational components (attention heads / pattern modules)
+- **Edges** = information flow (which component's output feeds into which other's input)
+- **Edge labels** = the type of dependency (analogous to "attention head reads from position" in mechanistic circuits)
+
+### C.3 Interpretability Analysis as a UI Feature
+
+The dashboard's "Behavioral Analysis" tab runs the interpretability pipeline described in Section 5:
+
+```
+User clicks "Analyze Design"
+        │
+        ▼
+behavioral_analyzer.py
+  ├─ Hallucination check        → compare design components to retrieved patterns
+  │    (implements Q2 probe logic: is this component grounded?)
+  ├─ Sycophancy detection       → check if model agrees with user regardless of evidence
+  │    (implements a form of steering: inject positive feedback, measure output shift)
+  └─ Constraint validation      → verify pattern constraints are satisfied
+         (implements a form of probing: does the representation encode constraint satisfaction?)
+
+mechanistic_analyzer.py
+  ├─ Attention pattern analysis → TransformerLens hook_pattern extraction
+  ├─ Token attribution          → Captum integrated gradients
+  └─ Activation tracing         → resid_post extraction at each layer
+```
+
+### C.4 The Full Stack: From Research to UI
+
+```
+RESEARCH LAYER                          UI LAYER
+(experiments/)                          (dashboard/)
+──────────────────────────────────────────────────────────────
+
+q1_activation_patching.py               → "Attention Heatmap" panel
+  ∟ patches resid_pre at each              (position × layer heat map
+    layer × position                        rendered as Plotly heatmap)
+
+q2_probe_training.py                    → "Grounding Detector" panel  
+  ∟ trains linear classifier               (real-time probe inference
+    on layer activations                     on current design output)
+
+q2_steer.py                            → "Behavioral Analysis" tab
+  ∟ applies steering vector                (shows grounding score,
+    at inference time                        flags confabulation risk)
+
+interpretability_hooks.py               → All 4 dashboard hook points
+  ∟ post_retrieval                         (each hook populates a tab)
+  ∟ post_selection                         
+  ∟ post_composition                      
+  ∟ post_evaluation                       
+
+evaluation/evaluator.py                 → "Evaluation Score" panel
+  ∟ Aegis-style scoring                    (faithfulness metrics in
+                                            dashboard terms)
+```
+
+**Key insight:** The dashboard is a real-time interpretability interface. Every panel visualizes one of the mechanistic techniques from this guide, applied to the live system output rather than to pre-collected research data.
