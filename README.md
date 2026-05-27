@@ -1,381 +1,73 @@
-# Pattern-Based Design & Evaluation System
+# pattern-eval-system
 
-A minimal implementation of a pattern-aware design framework that uses **retrieval, composition, and evaluation** instead of raw generation.
+A mechanistic interpretability testbed for retrieval-augmented LLMs, built around a 21-pattern structured library and pythia-160m / 410m.
 
-## 🎯 Core Philosophy
+---
 
-```
-Problem → Pattern Retrieval → Pattern Composition → Evaluation → Refinement
-```
+## Research questions
 
-This system **does NOT generate architectures from scratch**. Instead, it:
-- Retrieves relevant patterns from a structured library
-- Composes solutions using proven patterns
-- Evaluates designs for correctness and safety
-- Grounds all outputs in retrieved knowledge
+**Q1 — Where does retrieved context enter the residual stream?**
+Activation patching on (clean-retrieval, corrupted-retrieval) prompt pairs localises the causal locus of context grounding. Result: L0/P2 (the pattern-name token embedding) dominates, with a ~50/50 content-specific / position-specific split. No mid-layer retrieval circuit emerges at 160m or 410m.
+→ [LessWrong draft](Q1_LESSWRONG_DRAFT.md)
 
-## 📁 Project Structure
+**Q2 — Can we read "did the model use its context?" from a single layer?**
+Per-layer logistic-regression probes on the residual stream at the final prompt token distinguish grounded-from coherent-context vs. same-length garbled-token prompts. After fixing a length-confound artifact, the clean result is L0=0.50 (chance), L1=0.83, L3=1.00. Causal validation via steering vector: erasing the L3 direction from grounded prompts degrades component-reference output (p=0.010, dose-response); injecting into garbled prompts does nothing. The L3 direction is steerable-but-not-logit-lens-decodable → classified as an instruction feature under arXiv:2604.02608.
+→ [LessWrong draft](Q2_LESSWRONG_DRAFT.md)
 
-```
-pattern-eval-system/
-├── patterns/                     # Pattern definitions
-│   ├── schema.py                 # Pattern data structure
-│   ├── sample_patterns.py        # Sample pattern library
-│   └── pattern_library.json      # Serialized patterns
-├── retrieval/                    # Pattern retrieval
-│   ├── pattern_retrieval.py      # Basic retrieval
-│   └── semantic_retriever.py     # ✨ Semantic embeddings
-├── composition/                  # Pattern composition
-│   └── graph_composer.py         # ✨ Graph-based composer
-├── evaluation/                   # Design evaluation
-│   └── evaluator.py              # Aegis-style evaluation
-├── interpretability/             # ✨ LLM interpretability
-│   ├── behavioral_analyzer.py    # Hallucination, sycophancy
-│   ├── mechanistic_analyzer.py   # Attention, attribution
-│   └── interpretability_hooks.py # Integration hooks
-├── experiments/                  # ✨ Experiment framework
-│   └── experiment_runner.py      # A/B testing
-├── dashboard/                    # ✨ Interactive dashboard
-│   ├── app.py                    # Streamlit dashboard
-│   └── README.md                 # Dashboard docs
-├── api/                          # End-to-end workflow
-│   └── pattern_system.py         # Main orchestrator
-├── run_full_demo.py              # ✨ Comprehensive demo
-└── launch_dashboard.sh           # ✨ Quick launch script
-```
+**Q3 — How faithful is chain-of-thought in retrieval-augmented design?** (in progress)
+Six-test battery (early-answering, paraphrase, add-mistake, filler, retrieval-swap, constraint-injection) following Lanham et al. 2023.
 
-**✨ New**: Full interpretability framework, semantic retrieval, graph composition, experiments, and interactive dashboard!
+---
 
-## 🔧 Components
+## Results at a glance
 
-### 1. Pattern Schema (`patterns/schema.py`)
+| Finding | Claim | Experiment |
+|---------|-------|-----------|
+| Q1: embedding layer dominates | L0/P2 recovers 90% of clean-vs-corrupted logit difference | `experiments/q1_activation_patching.py` |
+| Q1: content/position split | ~50% of L0/P2 effect is position-specific (any non-corrupted token at P2); ~50% content-specific | `experiments/q1_control.py` |
+| Q1: scale-invariant | 410m shows same L0–L1 locus; slower decay, no new circuit | `scripts/run_sprint_1b.sh` |
+| Q2: retrieval-coherence feature | L1=0.83, L3=1.00 AUC vs. length-matched garbled control | `experiments/q2_train_probes.py` |
+| Q2: causal asymmetry | Erasing L3 direction degrades output; injecting into gibberish does nothing | `experiments/q2_steer.py` |
+| Q2: instruction feature | L3 direction steerable, not logit-lens decodable | `experiments/q2_steerability_decodability.py` |
 
-Defines the structure for design patterns:
+---
 
-```python
-{
-  "id": "pattern_name",
-  "name": "Human-readable name",
-  "problem_type": "what problem it solves",
-  "components": [],
-  "relationships": [],
-  "constraints": [],
-  "failure_modes": [],
-  "tradeoffs": [],
-  "implementations": {
-    "python": "",
-    "go": "",
-    "typescript": ""
-  }
-}
-```
+## Codebase map
 
-**Key Features:**
-- Validation of pattern structure
-- JSON serialization/deserialization
-- Pattern library management
+**Research layer** (`experiments/`): all experiment scripts are self-contained runners that output JSON to `output_*.json`. Q1 scripts (`q1_activation_patching.py`, `q1_control.py`, `q1_head_decomp.py`, `q1_mlp_producer.py`) implement activation patching via TransformerLens hooks. Q2 scripts (`q2_build_dataset_lenmatched.py`, `q2_collect_activations.py`, `q2_train_probes.py`, `q2_steer.py`, `q2_steerability_decodability.py`, `q2_ffn_attn_decomp.py`) implement the probe-and-steer pipeline. Figures land in `q1_figures/` and `q2_figures/`.
 
-### 2. Pattern Retrieval (`retrieval/pattern_retrieval.py`)
+**Infrastructure layer** (`interpretability/`): `hf_local_client.py` wraps HuggingFace + TransformerLens for activation capture and patching. `probing_classifiers.py` provides `LinearProbe` (used by Q2 experiment scripts). `behavioral_analyzer.py` provides hallucination and sycophancy detection (used by Q2 dataset construction to filter grounded examples). The other interpretability modules (`mechanistic_analyzer.py`, `circuit_discovery.py`, `model_steering.py`, `tuned_lens.py`) raise `NotImplementedError` at mock call sites; real implementations go via `hf_local_client`.
 
-Retrieves relevant patterns based on problem description:
+**Pattern testbed** (`patterns/`, `retrieval/`, `composition/`, `evaluation/`, `api/`): 21 patterns (concurrency, resilience, state, distributed, GoF) with Python/Go/TypeScript implementations. Retrieval, graph composition, and Aegis-style evaluation form the end-to-end workflow that generates the (clean-retrieval, corrupted-retrieval) prompt pairs used in Q1 and the grounded-vs-garbled dataset in Q2.
 
-**Input:** Free-form text or code context
+---
 
-**Steps:**
-1. Embed input (keyword or semantic)
-2. Search pattern library
-3. Return top-K patterns with scores
-
-**Output:** Structured pattern set with relevance scores
-
-```python
-from pattern_retrieval import PatternRetriever
-
-retriever = PatternRetriever(library, use_simple_matching=True)
-results = retriever.retrieve("handle API failures gracefully", top_k=3)
-```
-
-### 3. Evaluation Layer (`evaluation/evaluator.py`)
-
-Aegis-style evaluation for pattern compositions:
-
-**Checks:**
-- Missing components
-- Constraint violations
-- Known failure modes
-- Pattern incompatibility
-
-**Output:**
-```json
-{
-  "score": 0.75,
-  "issues": [...],
-  "suggestions": [...],
-  "risk_level": "medium"
-}
-```
-
-### 4. Complete System (`api/pattern_system.py`)
-
-End-to-end workflow orchestration:
-
-```python
-from pattern_system import PatternBasedDesignSystem, DesignRequest
-
-system = PatternBasedDesignSystem("patterns/pattern_library.json")
-
-request = DesignRequest(
-    problem_description="Build a resilient API client",
-    max_patterns=2
-)
-
-response = system.design(request)
-```
-
-## 🚀 Quick Start
-
-### Option 1: Interactive Dashboard (Recommended) 🎨
+## Quickstart
 
 ```bash
-# 1. Install dependencies
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-# 2. Run comprehensive demo (generates analysis data)
-python run_full_demo.py
+# Q1 replication (160m, ~25 min CPU)
+python experiments/q1_activation_patching.py
 
-# 3. Launch interactive dashboard
-./launch_dashboard.sh
-# Or manually: streamlit run dashboard/app.py
+# Q2 full pipeline (~25 min CPU total)
+python experiments/q2_build_dataset_lenmatched.py
+python experiments/q2_collect_activations.py --dataset output_q2_dataset_v2.json
+python experiments/q2_train_probes.py
+python experiments/q2_steer.py
+python experiments/q2_steerability_decodability.py
+
+# Tests (no GPU required)
+pytest tests/ -v
 ```
 
-**Dashboard opens at**: `http://localhost:8501`
+GPU is not required for 160m experiments. The 410m replication (`scripts/run_sprint_1b.sh`) runs in ~4 hr on CPU or ~20 min on GPU.
 
-**Features**:
-- 📊 Overview with score gauges
-- 🔍 Pattern retrieval visualization
-- 🔗 Interactive composition graph
-- 🧠 Behavioral analysis (hallucination, sycophancy)
-- 🧪 Experiment results comparison
+---
 
-### Option 2: Command Line
+## Citation
 
-#### 1. Create Sample Patterns
+Work in progress. If you use this codebase, please link to this repository and the relevant LessWrong posts above.
 
-```bash
-cd patterns
-python sample_patterns.py
-```
-
-This creates `pattern_library.json` with sample patterns:
-- Producer-Consumer Pattern
-- Circuit Breaker Pattern
-- Retry with Exponential Backoff
-- Saga Pattern
-
-#### 2. Test Pattern Retrieval
-
-```bash
-cd retrieval
-python pattern_retrieval.py
-```
-
-Example output:
-```
-Query: I need to handle failures when calling external APIs
-
-1. Circuit Breaker Pattern (score: 0.051)
-   Reason: matches problem type 'error_handling'
-   Problem type: error_handling
-```
-
-#### 3. Test Evaluation
-
-```bash
-cd evaluation
-python evaluator.py
-```
-
-Evaluates individual patterns and compositions.
-
-#### 4. Run Complete System
-
-```bash
-# Full demo with interpretability
-python run_full_demo.py
-
-# Or basic API demo
-cd api
-python pattern_system.py
-```
-
-## 📊 Sample Pattern Library
-
-The system includes 4 foundational patterns:
-
-| Pattern | Problem Type | Components | Failure Modes |
-|---------|-------------|------------|---------------|
-| Producer-Consumer | Concurrency | Producer, Consumer, Queue | Queue overflow, Deadlock |
-| Circuit Breaker | Error Handling | Circuit Breaker, State Machine | False positives/negatives |
-| Retry w/ Backoff | Error Handling | Retry Logic, Backoff Strategy | Excessive retries |
-| Saga | State Management | Orchestrator, Compensations | Partial compensation |
-
-## 🧪 Example Usage
-
-```python
-from api.pattern_system import PatternBasedDesignSystem, DesignRequest
-
-# Initialize system
-system = PatternBasedDesignSystem("patterns/pattern_library.json")
-
-# Create design request
-request = DesignRequest(
-    problem_description="Process events asynchronously with error recovery",
-    constraints=None,
-    max_patterns=3
-)
-
-# Generate design
-response = system.design(request)
-
-# View results
-print(f"Selected: {len(response.selected_patterns)} patterns")
-print(f"Evaluation Score: {response.evaluation['score']:.3f}")
-print(f"Risk Level: {response.evaluation['risk_level']}")
-```
-
-## 🛡️ Evaluation Criteria
-
-The evaluation layer checks:
-
-1. **Completeness**: All pattern components present
-2. **Constraints**: Pattern constraints satisfied
-3. **Failure Modes**: Known failure modes addressed
-4. **Compatibility**: Patterns work together
-5. **Implementation**: Error handling, edge cases
-
-Scoring:
-- `1.0` - Perfect design
-- `0.8-0.9` - Good design, minor issues
-- `0.6-0.7` - Workable, some issues
-- `< 0.6` - Significant problems
-
-Risk Levels:
-- **LOW**: No critical issues
-- **MEDIUM**: 1 high or 3+ medium issues
-- **HIGH**: 2+ high issues
-- **CRITICAL**: Any critical issue
-
-## 🔬 Design Principles
-
-Following the directive:
-
-### ✅ DO:
-- Use retrieved patterns as basis for all designs
-- Output structured JSON
-- Include failure modes and constraints
-- Evaluate every design
-
-### ❌ DON'T:
-- Invent patterns not in library
-- Produce vague architectures
-- Skip evaluation
-- Over-engineer beyond requirements
-
-## 📝 Adding New Patterns
-
-```python
-from patterns.schema import Pattern, PatternImplementation
-
-pattern = Pattern(
-    id="my_pattern",
-    name="My Pattern Name",
-    problem_type="your_problem_type",
-    components=["Component1", "Component2"],
-    relationships=[
-        {"from": "Component1", "to": "Component2", "type": "uses"}
-    ],
-    constraints=["Must be thread-safe"],
-    failure_modes=["Component failure"],
-    tradeoffs=["Speed vs accuracy"],
-    implementations=PatternImplementation(
-        python="# your code here"
-    )
-)
-
-library.add_pattern(pattern)
-library.save("pattern_library.json")
-```
-
-## 🎯 Features Implemented
-
-### ✅ Advanced Retrieval (`retrieval/semantic_retriever.py`)
-- ✓ Semantic embeddings with sentence-transformers (all-MiniLM-L6-v2)
-- ✓ Vector DB integration (ChromaDB with in-memory fallback)
-- ✓ Hybrid search (70% semantic + 30% keyword)
-- ✓ Cosine similarity search with auto-generated explanations
-
-### ✅ Graph Composition (`composition/graph_composer.py`)
-- ✓ 4 composition strategies: Sequential, Parallel, Hierarchical, Layered
-- ✓ NetworkX-based dependency resolution
-- ✓ Cycle detection and graph validation
-- ✓ Pattern compatibility checking
-
-### ✅ Interpretability (`interpretability/`)
-- ✓ **Behavioral Analysis**: Hallucination detection, sycophancy, constraint validation
-- ✓ **Mechanistic Analysis**: Attention patterns (TransformerLens-ready), token attribution
-- ✓ **Integration Hooks**: 4 hook points (post-retrieval, post-selection, post-composition, post-evaluation)
-
-### ✅ Experiments (`experiments/experiment_runner.py`)
-- ✓ 4 experiment types: Hallucination, Constraint Adherence, Sycophancy, RAG Grounding
-- ✓ A/B testing with control/treatment groups
-- ✓ Statistical significance testing (p-values)
-- ✓ Comprehensive metrics collection
-
-### ✅ Interactive Dashboard (`dashboard/app.py`)
-- ✓ Streamlit-based web interface
-- ✓ Real-time visualization of all analyses
-- ✓ Interactive graph rendering
-- ✓ Score gauges and metrics panels
-
-## 🔮 Future Enhancements
-
-Potential next steps:
-
-1. **Production Deployment**
-   - FastAPI REST endpoints
-   - Authentication and API keys
-   - Rate limiting and caching (Redis)
-
-2. **Enhanced Visualizations**
-   - Real-time attention heatmaps (BertViz)
-   - Activation plots and layer progression
-   - 3D graph visualization
-
-3. **Pattern Learning**
-   - Learn new patterns from successful designs
-   - Automatic pattern discovery from code repositories
-   - Transfer learning for domain-specific embeddings
-
-4. **Multi-Model Support**
-   - Compare GPT-2, GPT-Neo, LLaMA models
-   - Model ensemble for pattern selection
-   - Fine-tuning on pattern corpus
-
-## 📚 References
-
-- See `CLAUDE_PATTERN_SYSTEM_DIRECTIVE.md` for complete specification
-- Design patterns based on industry best practices
-- Evaluation inspired by Aegis framework principles
-
-## 🤝 Contributing
-
-This is a minimal implementation. To extend:
-
-1. Add patterns to `patterns/sample_patterns.py`
-2. Enhance retrieval in `retrieval/pattern_retrieval.py`
-3. Add evaluation rules in `evaluation/evaluator.py`
-4. Test with `api/pattern_system.py`
-
-## 📄 License
-
-This is a research/educational implementation following the pattern-based design directive.
+Model checkpoints: [EleutherAI/pythia-160m](https://huggingface.co/EleutherAI/pythia-160m) and [EleutherAI/pythia-410m](https://huggingface.co/EleutherAI/pythia-410m). Mechanistic interpretability tooling: [TransformerLens](https://github.com/TransformerLensOrg/TransformerLens).
