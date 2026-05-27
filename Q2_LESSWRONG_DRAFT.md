@@ -1,18 +1,21 @@
-<!-- POSTING NOTE (2026-05-26)
-STATUS: DRAFT — ready for review before posting
+<!-- POSTING NOTE (2026-05-27)
+STATUS: POSTING-READY
 GitHub URL: https://github.com/mirdattamir/pattern-eval-system (verified)
 Companion post to Q1 LW draft (Q1_LESSWRONG_DRAFT.md). Should be posted after Q1.
+Sprint 2E-3 (steerability-decodability) incorporated as §7. All sections consistent with master.
+To post: copy from the H1 title below through end of file. No edits needed.
 -->
 
 # Can You Read "Did the Model Use Its Context?" From a Single Layer? A Probing + Steering Sprint
 
-*Draft for LessWrong / Alignment Forum. Last updated 2026-05-26.*
+*Draft for LessWrong / Alignment Forum. Last updated 2026-05-27.*
 
 **TL;DR.**
 - Trained per-layer logistic-regression probes on pythia-160m to distinguish "retrieved context present and coherent" from "same-length garbled tokens" using the residual stream at the final prompt token.
 - After fixing a textbook length-confound artifact (initial result: spurious AUC=1.000 from layer 1 for the wrong reason), the **clean result is**: L0=0.500 (chance), L1=0.829, L3=1.000. Shuffled-label control sits at chance throughout.
 - Causal validation via steering vector (L3 probe direction): **erasing the direction from grounded prompts degrades component-reference output with p=0.010** (α=40, dose-response); **injecting the direction into garbled prompts does nothing** (p>0.34 at all α). The feature is causally upstream in one direction only.
 - The confound story is at least as useful as the finding.
+- The L3 probe direction is **steerable but not logit-lens decodable** — it classifies as an "instruction" feature (control signal, not vocabulary prediction) under the steerability-decodability framework of arXiv:2604.02608.
 
 ---
 
@@ -139,7 +142,40 @@ Both readings predict the same experimental result. The asymmetry is a property 
 
 ---
 
-## 7. Limits
+## 7. What kind of feature is this? (Sprint 2E-3)
+
+The steering result (§5–6) tells us the L3 probe direction is causally active — erasing it disrupts grounded behaviour. But it doesn't say what *kind* of representation the direction encodes. Is it a token prediction (a direction pointing toward specific vocabulary items in the unembedding space)? Or something more abstract?
+
+To answer this I applied the *steerability-decodability* framework ([arXiv:2604.02608](https://arxiv.org/abs/2604.02608)), which classifies latent directions along two axes:
+
+- **Steerable**: adding/subtracting the direction causally changes model behaviour.
+- **Logit-lens decodable**: projecting the direction through the final LN + unembedding matrix produces a coherent vocabulary distribution.
+
+A direction that is **Steerable but Not Decodable** is classified as an "instruction" or "control" feature — it modulates downstream computation without encoding a vocabulary-level prediction.
+
+**Steerable**: confirmed in §5 — grounded→garbled, α=40, p=0.010, dose-response.
+
+**Logit-lens decodable**: I projected the garbling direction (−w_L3) through LN + W_U and examined the top-5 tokens:
+
+| Rank | Token |
+|------|-------|
+| 1 | `' colour'` |
+| 2 | `'led'` |
+| 3 | `" '"` |
+| 4 | `" '"` |
+| 5 | `' hunger'` |
+
+No semantic coherence — the direction has no interpretable vocabulary-level meaning. Decoded-distribution spread = 1.14 nats (comparable to uniform). **Not decodable.**
+
+**Classification: Steerable + Not Decodable → "Instruction" feature.**
+
+The L3 retrieval-coherence direction appears to be a categorical control signal ("this context is coherent / proceed accordingly") rather than a semantic prediction. This is consistent with the garbled→grounded null from §6: injecting a "coherence instruction" into gibberish doesn't supply the missing content, because the signal is a prerequisite for using content, not a proxy for the content itself. It also places this feature in the class of subspace representations studied in mechanistic interpretability — distinct from "token-copying" heads or direct logit-lens-visible features.
+
+Code: `experiments/q2_steerability_decodability.py`. Output: `output_q2_steer_decode.json`.
+
+---
+
+## 8. Limits
 
 - **Garbled ≠ wrong retrieval.** The hardest practical failure mode is "the model retrieved an irrelevant document and failed to notice." Garbled tokens are not a realistic "wrong retrieval" — they're noise. The more important condition is "coherent-but-irrelevant context" and the probe may or may not separate on that.
 - **Single final token.** All activations are collected at the last prompt token (`:` before the model generates). Probing mid-prompt positions might reveal a richer picture — in particular, the L1/last-position unattributed peak from Q1 (the Producer-Consumer anomaly) might show up differently in mid-prompt probing.
@@ -148,7 +184,7 @@ Both readings predict the same experimental result. The asymmetry is a property 
 
 ---
 
-## 8. Reproducibility
+## 9. Reproducibility
 
 All code and data are in [pattern-eval-system](https://github.com/mirdattamir/pattern-eval-system) (`master`).
 
@@ -158,8 +194,9 @@ All code and data are in [pattern-eval-system](https://github.com/mirdattamir/pa
 | `experiments/q2_collect_activations.py` | Captures resid_pre × layer for all examples | ~5 min |
 | `experiments/q2_train_probes.py` | Per-layer LR probes + shuffled control | <1 min |
 | `experiments/q2_steer.py` | Steering vector causal validation | ~16 min |
+| `experiments/q2_steerability_decodability.py` | Steerability-decodability classification (§7) | <1 min |
 
-Raw outputs: `output_q2_dataset_v2.json`, `output_q2_probe_results_v2.json`, `output_q2_steering.json`. Activation arrays (NPZ, ~6.6 MB) are gitignored but regenerate from the dataset script.
+Raw outputs: `output_q2_dataset_v2.json`, `output_q2_probe_results_v2.json`, `output_q2_steering.json`, `output_q2_steer_decode.json`. Activation arrays (NPZ, ~6.6 MB) are gitignored but regenerate from the dataset script.
 
 The full pipeline can be reproduced with:
 ```bash
@@ -168,11 +205,12 @@ python experiments/q2_build_dataset_lenmatched.py
 python experiments/q2_collect_activations.py --dataset output_q2_dataset_v2.json
 python experiments/q2_train_probes.py
 python experiments/q2_steer.py
+python experiments/q2_steerability_decodability.py
 ```
 
 ---
 
-## 9. What I would do next
+## 10. What I would do next
 
 **Coherent-but-irrelevant retrieval.** Replace the garbled condition with "context for a different pattern applied to the same problem." Does the probe separate? This directly tests whether the feature is "context is relevant" or "context is grammatically structured."
 
