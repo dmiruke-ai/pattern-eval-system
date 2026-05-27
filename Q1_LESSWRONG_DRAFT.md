@@ -176,7 +176,7 @@ Same null as 160m: per-head last-position effects are all < 0.01. The L1 / last-
 
 **The unattributed L1/last residual peak from §5 is not an artifact of pythia-160m's scale.** It persists at 410m. Whatever upstream route carries L0/P2's content to the last position, it's not visible in a whole-head patching scan.
 
-*Figures: `q1_figures/q1_160m_vs_410m_layer_max.png`, `q1_160m_vs_410m_l0p2.png`, `q1_160m_vs_410m_head_decomp.png`.*
+*Figures: `q1_figures/q1_160m_vs_410m_layer_max.png`, `q1_figures/q1_160m_vs_410m_l0p2.png`, `q1_figures/q1_160m_vs_410m_head_decomp.png`.*
 
 ---
 
