@@ -305,6 +305,92 @@ direction alone.
 
 ---
 
+---
+
+## Sprint 2E — Extension Experiments (2026-05-26)
+
+Three follow-up experiments completing the mechanistic picture:
+
+### Sprint 2E-1: Logit Lens Trajectory (Q1 extension)
+
+**Script**: `experiments/q1_logit_lens.py`
+**Output**: `output_q1_logit_lens.json`, `q1_figures/q1_logit_lens_*.png`
+
+Tracked logit difference (correct − incorrect token) at each layer via the raw logit
+lens (apply final LN + W_U to resid_pre[l] at last position). Key results:
+
+| Layer | Mean Clean LD | Mean Corr LD | Gap |
+|-------|--------------|-------------|-----|
+| L0    | +1.888       | +1.888      | 0.000 |
+| L1    | +1.881       | +1.415      | +0.466 |
+| L3    | −2.124       | −2.936      | **+0.811** |
+| L9    | −0.914       | −12.973     | **+12.059** |
+| L11   | +3.196       | −12.570     | **+15.766** |
+
+**Reading**: The gap = 0 at L0 (identical last-position embedding), then
+grows monotonically. By L11 the corrupted prompt's representation has fully
+"forgotten" the correct pattern (LD = −12.6) while clean prompts recover to
++3.2. The L3 saturation point in the probe (AUC=1.000) corresponds to a gap
+of +0.811 — not maximal, but fully sufficient for linear separability.
+
+Entropy-Lens profile: minimum at L4 (1.30 nats), then re-broadens in L5–L9
+before collapsing again at L11. The model is most "committed" at L4, not L11.
+
+### Sprint 2E-2: FFN vs Attention Decomposition at L3 (ReDeEP-style ECS/PKS)
+
+**Script**: `experiments/q2_ffn_attn_decomp.py`
+**Output**: `output_q2_ffn_attn_decomp.json`, `q2_figures/q2_ffn_attn_*.png`
+
+Patched `hook_attn_out` and `hook_mlp_out` independently at each layer to
+decompose the Q1/Q2 signal into attention (ECS proxy) vs MLP (PKS proxy).
+
+| Layer | Attn effect | MLP effect |
+|-------|------------|-----------|
+| L0    | −0.015     | **+0.939** |
+| L1    | +0.001     | +0.045 |
+| L3    | −0.010     | −0.026 |
+| L8    | **+0.196** | −0.034 |
+| L11   | +0.099     | −0.020 |
+
+**Reading**: L0's MLP alone recovers 93.9% of the logit difference —
+it is the primary carrier of pattern-content information (PKS). This confirms
+the Q1 finding that L0 is the critical layer: the embedding processed by the
+L0 MLP encodes the pattern token.
+
+L3's own contributions (attn = −0.010, MLP = −0.026) are negligible. The
+probe at L3 reads information *encoded at L0 and propagated forward* in the
+residual stream, not information freshly computed at L3.
+
+Late attention heads (L5–L11) carry modest contextual signal (0.1–0.2),
+consistent with them being "context integration" circuits that refine but do
+not generate the pattern representation.
+
+### Sprint 2E-3: Steerability–Decodability Matrix
+
+**Script**: `experiments/q2_steerability_decodability.py`
+**Output**: `output_q2_steer_decode.json`, `q2_figures/q2_steer_decode_matrix.png`
+
+Tests whether the L3 probe direction is visible to the logit lens (Steerable-
+Not-Decodable framework, arXiv:2604.02608).
+
+| Test | Result |
+|------|--------|
+| Steerable? (grounded→garbled, α=40) | **YES** — p=0.010, Δ=−0.75 |
+| Logit-lens decodable? | **NO** — top-5 tokens: random noise, spread=1.14 |
+| Category | **Steerable + Not Decodable = "Instruction" Feature** |
+
+Top decoded tokens from w_L3 (garbling direction): ' colour', 'led', ' '',
+' ''', ' hunger' — no semantic coherence, confirming the feature is not a
+vocabulary-space prediction.
+
+**Reading**: The L3 probe direction operates *below logit-lens visibility*.
+It is an instruction-like feature that tells the model "this context is
+coherent" without representing a specific vocabulary prediction. This
+distinguishes our finding from simple "token-copying" heads and places it
+in the class of subspace features studied in mechanistic interpretability.
+
+---
+
 ## Files
 
 | File | Purpose |
@@ -314,6 +400,9 @@ direction alone.
 | `experiments/q2_collect_activations.py`          | Activation capture, resid_pre × layer |
 | `experiments/q2_train_probes.py`                 | Per-layer LR probes + shuffled control |
 | `scripts/run_sprint_2a5_probes.sh`               | One-shot runner for 2B + 2C on the v2 artefacts |
+| `experiments/q1_logit_lens.py`                   | **Sprint 2E-1: logit lens trajectory** |
+| `experiments/q2_ffn_attn_decomp.py`              | **Sprint 2E-2: FFN vs attn decomposition (ECS/PKS)** |
+| `experiments/q2_steerability_decodability.py`    | **Sprint 2E-3: steerability-decodability matrix** |
 | `output_q2_dataset.json`                         | v1 retained examples (length-confounded) |
 | `output_q2_dataset_v2.json`                      | **v2 retained examples (length-matched)** |
 | `output_q2_activations.npz`                      | v1 activations |
@@ -322,5 +411,14 @@ direction alone.
 | `output_q2_activations_v2_meta.json`             | **v2 activation metadata** |
 | `output_q2_probe_results.json`                   | v1 probe results |
 | `output_q2_probe_results_v2.json`                | **v2 probe results — the real finding** |
+| `output_q1_logit_lens.json`                      | Logit lens trajectory results |
+| `output_q2_ffn_attn_decomp.json`                 | FFN vs attn decomposition results |
+| `output_q2_steer_decode.json`                    | Steerability-decodability results |
 | `q2_figures/q2_auc_vs_layer.png`                 | v1 AUC curve (confounded) |
 | `q2_figures/q2_auc_vs_layer_v2.png`              | **v2 AUC curve (clean)** |
+| `q1_figures/q1_logit_lens_mean.png`              | Logit diff trajectories (mean ± std) |
+| `q1_figures/q1_logit_lens_trajectories.png`      | Per-pair logit lens curves |
+| `q1_figures/q1_logit_lens_entropy.png`           | Entropy-lens profile |
+| `q2_figures/q2_ffn_attn_heatmaps.png`            | Attn vs MLP patching heatmaps |
+| `q2_figures/q2_ffn_attn_l3_decomp.png`           | L3 ECS/PKS decomposition bar chart |
+| `q2_figures/q2_steer_decode_matrix.png`          | 2×2 steerability-decodability matrix |

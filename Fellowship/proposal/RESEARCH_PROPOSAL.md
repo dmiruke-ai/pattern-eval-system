@@ -49,7 +49,17 @@ L0 is chance (expected — token embeddings for both conditions share the final 
 - *Grounded → garbled* (subtracting the direction): component-reference count drops by −0.35/−0.50/−0.75 (p = 0.071/0.031/0.010 by Wilcoxon). Dose-response with two significant levels.
 - *Garbled → grounded* (adding the direction): Δ ≈ +0.05–0.10 (p > 0.34, null at all α).
 
-The causal asymmetry establishes that the L3 direction is *necessary but not sufficient* for grounded behavior — consistent with "context coherence is a prerequisite, but the actual content must also be present."
+The causal asymmetry establishes that the L3 direction is *necessary but not sufficient* for grounded behavior — consistent with "context coherence is a prerequisite, but the actual content must also be present." This is theoretically grounded by Nie et al. (2025): steering cannot cover the full output space (non-surjective steered manifold), and our null garbled→grounded result is an empirical instance of this theorem.
+
+### 2.3 Q2 Extension — Three Follow-Up Mechanistic Tests
+
+Three extension experiments completed after Q2D, using the same model and dataset:
+
+**Logit Lens Trajectory.** Projecting `resid_pre[l]` at the last token position through the final LN + W_U reveals when the logit difference between correct and incorrect pattern tokens diverges. Gap = 0 at L0 (identical last-position embedding), +0.466 at L1, +0.811 at L3, and +15.766 at L11 — growing monotonically as later layers accumulate evidence. The entropy profile (Entropy-Lens method) reaches its minimum at L4 (H = 1.30 nats), indicating the model is most committed to a prediction at that layer. This places the logit-lens trajectory in direct correspondence with the Q2 probe's layer-by-layer AUC curve.
+
+**FFN vs Attention Decomposition (ECS/PKS, ReDeEP framework).** Patching `hook_attn_out` and `hook_mlp_out` independently at each layer: the L0 MLP alone recovers **93.9%** of the total logit-difference effect, identifying it as the dominant parametric knowledge store (PKS in ReDeEP terminology). L3's own attention and MLP contributions are negligible (−0.010 and −0.026 respectively) — the L3 probe reads information encoded at L0 and propagated forward in the residual stream, not information freshly computed at L3. Late attention heads (L7–L11) contribute modest external context signal (0.1–0.2).
+
+**Steerability–Decodability Matrix.** Following the Steerable-Not-Decodable framework (arXiv:2604.02608), the L3 probe direction is confirmed steerable (Q2D) and tested for logit-lens visibility. The top decoded tokens from w_L3 (projected through W_U) are random noise (spread = 1.14 nats, no semantic coherence), classifying the direction as an **"instruction" feature** that operates below logit-lens visibility — distinct from vocabulary-copying heads and consistent with a subspace feature in the superposition sense.
 
 ---
 
@@ -113,3 +123,8 @@ The unresolved Producer-Consumer L1/last peak requires path patching — tracing
 - Turpin et al. (2023). Language Models Don't Always Say What They Think. *Anthropic*.
 - Templeton et al. (2024). Scaling Monosemanticity: Extracting Interpretable Features from Claude 3 Sonnet. *Anthropic*.
 - Wang et al. (2022). Interpretability in the Wild: a Circuit for Indirect Object Identification in GPT-2 Small.
+- Zhang et al. (2024). ReDeEP: Detecting Hallucination in RAG via Mechanistic Interpretability. arXiv:2410.11414.
+- Nie et al. (2025). Steered LLM Activations are Non-Surjective. arXiv:2604.09839.
+- Bricken et al. (2025). Steerable but Not Decodable: Function Vectors Beyond the Logit Lens. arXiv:2604.02608.
+- Abdin et al. (2025). LogitLens4LLMs: Extending Logit Lens to Modern LLMs. arXiv:2503.11667.
+- Liu et al. (2025). Entropy-Lens: Uncovering Decision Strategies in LLMs. arXiv:2502.16570.

@@ -1,0 +1,215 @@
+{
+  "model": "EleutherAI/pythia-160m",
+  "probe_layer": 3,
+  "logit_lens_decode_positive_w": [
+    {
+      "token": " colour",
+      "logit": 279.848
+    },
+    {
+      "token": "led",
+      "logit": 279.567
+    },
+    {
+      "token": " \u2018",
+      "logit": 279.202
+    },
+    {
+      "token": " \u2019",
+      "logit": 279.153
+    },
+    {
+      "token": " hunger",
+      "logit": 278.708
+    },
+    {
+      "token": " central",
+      "logit": 278.653
+    },
+    {
+      "token": "our",
+      "logit": 278.163
+    },
+    {
+      "token": "woke",
+      "logit": 277.671
+    },
+    {
+      "token": " fever",
+      "logit": 277.393
+    },
+    {
+      "token": "ce",
+      "logit": 276.967
+    },
+    {
+      "token": " our",
+      "logit": 276.747
+    },
+    {
+      "token": " ce",
+      "logit": 276.659
+    },
+    {
+      "token": " pathogen",
+      "logit": 276.623
+    },
+    {
+      "token": "ic",
+      "logit": 276.185
+    },
+    {
+      "token": " part",
+      "logit": 276.06
+    },
+    {
+      "token": " smoke",
+      "logit": 275.804
+    },
+    {
+      "token": "wave",
+      "logit": 275.768
+    },
+    {
+      "token": " arms",
+      "logit": 275.452
+    },
+    {
+      "token": "eve",
+      "logit": 275.394
+    },
+    {
+      "token": " chem",
+      "logit": 275.275
+    }
+  ],
+  "logit_lens_decode_negative_w": [
+    {
+      "token": " ##",
+      "logit": 288.67
+    },
+    {
+      "token": " Jr",
+      "logit": 288.593
+    },
+    {
+      "token": " anyway",
+      "logit": 287.432
+    },
+    {
+      "token": " implicitly",
+      "logit": 287.432
+    },
+    {
+      "token": " respect",
+      "logit": 287.284
+    },
+    {
+      "token": " implements",
+      "logit": 287.05
+    },
+    {
+      "token": "rapeut",
+      "logit": 286.384
+    },
+    {
+      "token": " iterations",
+      "logit": 285.719
+    },
+    {
+      "token": "\u2014\"",
+      "logit": 285.534
+    },
+    {
+      "token": " enforce",
+      "logit": 285.52
+    },
+    {
+      "token": " !=",
+      "logit": 285.502
+    },
+    {
+      "token": " Period",
+      "logit": 285.417
+    },
+    {
+      "token": "cret",
+      "logit": 284.854
+    },
+    {
+      "token": " per",
+      "logit": 284.343
+    },
+    {
+      "token": "\")]",
+      "logit": 284.128
+    },
+    {
+      "token": " finer",
+      "logit": 284.026
+    },
+    {
+      "token": " added",
+      "logit": 283.965
+    },
+    {
+      "token": " parse",
+      "logit": 283.884
+    },
+    {
+      "token": " instanceof",
+      "logit": 283.802
+    },
+    {
+      "token": " sel",
+      "logit": 283.736
+    }
+  ],
+  "injection_test_grounded": {
+    "0": {
+      "mean_ld": -2.6716,
+      "n": 10
+    },
+    "10": {
+      "mean_ld": -2.5271,
+      "n": 10
+    },
+    "20": {
+      "mean_ld": -3.5749,
+      "n": 10
+    },
+    "40": {
+      "mean_ld": -5.2423,
+      "n": 10
+    }
+  },
+  "steerability": {
+    "grounded_to_garbled_alpha20": {
+      "delta": -0.5,
+      "p": 0.031,
+      "confirmed": true
+    },
+    "grounded_to_garbled_alpha40": {
+      "delta": -0.75,
+      "p": 0.01,
+      "confirmed": true
+    },
+    "garbled_to_grounded_all": {
+      "delta": "+0.05-0.10",
+      "p": ">0.34",
+      "confirmed": false
+    }
+  },
+  "decodability": {
+    "top1_token": " colour",
+    "top1_logit": 279.848,
+    "logit_spread": 1.14,
+    "is_decodable": false,
+    "verdict": "not_decodable"
+  },
+  "matrix": {
+    "steerable": true,
+    "decodable": false,
+    "category": "steerable + not_decodable"
+  }
+}

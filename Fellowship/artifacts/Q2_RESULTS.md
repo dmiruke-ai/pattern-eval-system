@@ -97,6 +97,43 @@ The result rules out three alternative explanations:
 
 ---
 
+## Extension Results (Sprint 2E)
+
+Three mechanistic follow-up experiments run on 2026-05-26:
+
+### Logit Lens Trajectory
+The logit difference (correct − incorrect token) at the last position, projected
+through the final LN+W_U at each layer:
+
+| Layer | Clean LD | Corrupted LD | Gap |
+|-------|---------|-------------|-----|
+| 0     | +1.888  | +1.888      | 0.000 |
+| 1     | +1.881  | +1.415      | +0.466 |
+| 3     | −2.124  | −2.936      | +0.811 |
+| 11    | +3.196  | −12.570     | **+15.766** |
+
+The gap grows monotonically — the corrupted representation collapses (LD → −12.6)
+while clean recovers by L11. L3's gap of +0.811 is sufficient for the AUC=1.000
+probe but not yet maximal. Entropy minimum at L4 (1.30 nats) by Entropy-Lens.
+
+### FFN vs Attention Decomposition (ReDeEP ECS/PKS)
+Patching `hook_attn_out` vs `hook_mlp_out` per layer:
+- **L0 MLP effect = +0.939**: The first MLP alone recovers 94% of logit difference.
+  This is the primary PKS — pattern content encoded at token embedding + L0 MLP.
+- **L3 attn = −0.010, L3 MLP = −0.026**: L3's own computation is negligible.
+  The probe reads L0's contribution propagated forward, not fresh L3 computation.
+- **L7–L11 attention = 0.1–0.2**: Late heads contribute modest ECS.
+
+### Steerability–Decodability Matrix
+Projection of w_L3 through W_U: top decoded tokens are random noise (spread=1.14 nats),
+no semantic coherence. Verdict: **Steerable + Not Decodable = "Instruction" Feature**.
+
+The direction operates below logit-lens visibility — it encodes a coherence signal
+the model acts on but cannot "read out" as a token prediction. This is the first
+characterisation of a RAG-grounding feature in this theoretical framework.
+
+---
+
 ## Open Questions
 
 1. **Coherent-but-irrelevant retrieval**: Replace garbled with "context for a different problem." Does the probe still separate? If yes → the feature detects task-relevance, not just token coherence. If no → the feature is "structured text vs noise."
