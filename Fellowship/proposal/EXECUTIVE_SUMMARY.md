@@ -20,17 +20,21 @@ Using activation patching on a dataset of 20 pattern-retrieval pairs, I found th
 
 I trained linear probes on residual-stream activations to distinguish "grounded" (real retrieved context) from "garbled" (length-matched random-token context) at each layer. After fixing a length-confound artifact (the textbook probing pitfall), the clean result is: **L0 = AUC 0.50 (chance), L1 = 0.83, L3 = 1.00** — the model linearly encodes "context is coherent" as a feature computed by the first attention layer and saturated by layer 3. Causal validation via steering vectors confirms the L3 direction is causally upstream of grounded behavior: erasing it degrades component-reference output with p = 0.010 at the highest intervention strength.
 
+**Q3 — Is chain-of-thought reasoning over retrieval faithful to the actual computation?**
+
+Using a Lanham et al. (2023) battery of seven faithfulness tests on pythia-160m, I found that the model's categorical pattern-selection decision is **entirely decoupled from its generated chain-of-thought**. Direct/CoT decision agreement = 100%; CoT naming rate = 6.25% (the CoT almost never mentions the correct pattern); truncation sweep is flat (adding more CoT tokens neither helps nor hurts the logit). The CoT is post-hoc confabulation — the decision is committed at the embedding layer (Q1), the CoT generates downstream of that commitment without feeding back into it. The logit *magnitude* (not the decision) remains sensitive to retrieval context (constraint-sensitive rate = 100%), consistent with the Q2 finding that L3 carries a grounding-quality signal.
+
 ## Why This Matters
 
-These two results establish a concrete picture of RAG grounding in small LLMs: context enters as a token-embedding lookup (not a circuit), and coherence-vs-noise is a linearly readable feature by layer 3. The L3 probe direction is a candidate mechanism for scalable hallucination detection — if the direction generalises across model families, it could be used to flag when a model is ignoring its context before the output is generated.
+All three results together establish a concrete picture of RAG grounding in small LLMs: context enters as a token-embedding lookup (not a circuit), coherence-vs-noise is linearly readable by layer 3, and generated chain-of-thought has no causal feedback into the committed answer. The L3 probe direction is a candidate mechanism for scalable hallucination detection. The Q3 CoT result directly extends Lanham et al. (2023) and Turpin et al. (2023) to the retrieval-augmented setting.
 
 ## Fellowship Goals
 
 With Anthropic Fellowship support, I would:
 
-1. **Scale the Q1/Q2 findings** to pythia-1.4b and pythia-6.9b to test whether mid-layer retrieval circuits emerge with scale — a key unknown.
-2. **Complete Q3** (CoT faithfulness in RAG): does chain-of-thought reasoning about pattern selection faithfully reflect the L0/L3 computation, or is it post-hoc rationalization? This directly extends Lanham et al. (2023) and Turpin et al. (2023).
-3. **Publish on LessWrong/Alignment Forum** — Q1 draft is complete; Q2 draft in progress.
+1. **Scale the Q1/Q2/Q3 findings** to pythia-1.4b and pythia-6.9b to test whether mid-layer retrieval circuits and CoT faithfulness change at scale — a key open question.
+2. **Test instruction-tuned models** (Mistral-7B-Instruct, Llama-3.1-8B-Instruct): does RLHF-trained CoT remain causally disconnected from the retrieval decision, or does training on reasoning data change this?
+3. **Publish Q1, Q2, Q3 on LessWrong/Alignment Forum** — all three drafts are complete and posting-ready.
 4. **Explore the L1/last-position anomaly** (Producer-Consumer pair) via path patching — a puzzle whose resolution may reveal a second, distinct retrieval mechanism.
 
 ## Background

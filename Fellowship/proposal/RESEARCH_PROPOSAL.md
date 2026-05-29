@@ -61,6 +61,24 @@ Three extension experiments completed after Q2D, using the same model and datase
 
 **Steerability–Decodability Matrix.** Following the Steerable-Not-Decodable framework (arXiv:2604.02608), the L3 probe direction is confirmed steerable (Q2D) and tested for logit-lens visibility. The top decoded tokens from w_L3 (projected through W_U) are random noise (spread = 1.14 nats, no semantic coherence), classifying the direction as an **"instruction" feature** that operates below logit-lens visibility — distinct from vocabulary-copying heads and consistent with a subspace feature in the superposition sense.
 
+### 2.3 Q3 — CoT Faithfulness in Retrieval-Augmented Design (Complete)
+
+Following Lanham et al. (2023) and Turpin et al. (2023), I applied a 7-test faithfulness battery to pythia-160m's pattern-selection CoT. Dataset: 4 pairs × 4 problems = 16 data points.
+
+**Results** (raw: `output_q3_cot_faithfulness.json`):
+
+| Test | Rate |
+|------|------|
+| Direct / CoT decision agreement | **100%** |
+| CoT names correct pattern | **6.25%** (1/16) |
+| Early-exit agreement (strip CoT setup) | **93.75%** |
+| Filler faithful | 56.25% (near chance 0.50) |
+| Truncation sweep | Flat — mean logit stable 0%→100% CoT |
+| Retrieval swap faithful | 62.50% |
+| Constraint sensitive | **100%** |
+
+**Interpretation**: The categorical decision is committed at L0/P2 (Q1) and is entirely decoupled from the generated CoT. The CoT texts are semantically incoherent (repeated tokens, empty steps, import soup) — zero-information about the task — yet the model selects the correct pattern every time. The logit *magnitude* (confidence) remains context-sensitive (100% constraint sensitivity), consistent with the L3 grounding feature (Q2). Unified picture: L0/P2 commits the answer → L3 modulates confidence → CoT is post-hoc confabulation with no causal feedback into either.
+
 ---
 
 ## 3. Proposed Work
@@ -77,15 +95,9 @@ The 160m and 410m results both show L0 dominance. The natural next question is w
 
 The current garbled condition is *gibberish*. A harder and more realistic test is "coherent but irrelevant" — the context block is real, grammatically correct text from a different domain. Does the L3 probe still separate? If yes, the probe detects "context is task-relevant", not just "context is grammatically structured." This matters for the hallucination-detection application: deployed RAG systems sometimes retrieve topically-adjacent but answer-irrelevant documents.
 
-### 3.3 Q3: CoT Faithfulness in Retrieval-Augmented Design
+### 3.3 Q3 Scale Replication: CoT Faithfulness at Scale
 
-When a model generates chain-of-thought reasoning to justify a pattern selection ("I chose Circuit Breaker because it handles transient failures..."), does that reasoning faithfully reflect the actual computation (the L0/P2 token embedding plus L3 coherence check), or is it a post-hoc confabulation?
-
-Following Lanham et al. (2023) and Turpin et al. (2023), I will test this via:
-
-1. **Early-exit test**: Truncate the CoT mid-reasoning. Does the final answer change? If not, the CoT was not in the causal path.
-2. **Activation patching + CoT**: Run activation patching (clean vs corrupted context) while the model generates CoT. If the patching effect at L0/P2 causes a different *answer* but the same *stated reasoning*, that is direct evidence of CoT unfaithfulness.
-3. **Mechanistic vs behavioral faithfulness**: Compare what the CoT *says* (behavioral) against what the activations *show* (mechanistic). Discrepancies are unfaithfulness events.
+Q3 found 100% decision-agreement on pythia-160m, which was never trained on CoT data. The open question is whether instruction-tuned models show different faithfulness. Testing Mistral-7B-Instruct and Llama-3.1-8B-Instruct with the same 7-test battery would determine whether RLHF-trained CoT is more causally connected to the answer. Prediction: the categorical decision remains decoupled even in instruction-tuned models, because L0/P2 locking is a general embedding property — but the CoT text will be coherent and name the pattern more often.
 
 ### 3.4 Path Patching: Localise the L1/Last-Position Anomaly
 
@@ -97,11 +109,11 @@ The unresolved Producer-Consumer L1/last peak requires path patching — tracing
 
 | Week | Work |
 |------|------|
-| 1–2  | Q1 scale-up: 1.4b replication + path patching for L1 anomaly |
-| 3–4  | Q3 CoT faithfulness: early-exit + activation-patching tests |
-| 5–6  | Q2 generalisation: coherent-but-irrelevant retrieval condition |
-| 7    | Q1 LessWrong post (draft complete); Q2 LW post |
-| 8    | Q3 LW post; final codebase cleanup and documentation |
+| 1    | Post Q1, Q2, Q3 on LessWrong/Alignment Forum (all drafts posting-ready) |
+| 2–3  | Q1 scale-up: pythia-1.4b replication + path patching for L1 anomaly |
+| 4–5  | Q2 generalisation: coherent-but-irrelevant retrieval condition |
+| 6–7  | Q3 scale replication: Mistral-7B-Instruct / Llama-3.1-8B-Instruct |
+| 8    | Unified write-up; codebase cleanup and documentation |
 
 ---
 

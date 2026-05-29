@@ -95,15 +95,18 @@ experiments/
   q2_collect_activations.py    — resid_pre × layer for all examples
   q2_train_probes.py           — per-layer LR + shuffled control
   q2_steer.py                  — Sprint 2D: steering vector causal validation
+  q3_cot_faithfulness.py       — Sprint 3: 7-test Lanham battery + CoTFaithfulnessAnalyzer
 
 interpretability/
   hf_local_client.py           — HuggingFace + TransformerLens client; activation_patch()
   probing_classifiers.py       — LinearProbe, ProbingAnalyzer (real training path)
   model_steering.py            — SteeringAnalyzer with real generate + hook path
+  cot_faithfulness.py          — CoTFaithfulnessAnalyzer: direct/CoT, early-exit, truncation, filler, swap, constraint
 
 tests/
   test_q1_shapes.py            — shapes + dtype for Q1 output files
   test_q2_shapes.py            — shapes + dtype for Q2 output files
+  test_q3_shapes.py            — shapes + dtype for Q3 output files (14 assertions)
 ```
 
 ---
@@ -119,6 +122,7 @@ tests/
 | Q2 dataset + activations (v2) | ~25 min | 6.6 MB NPZ |
 | Q2 probes (per-layer) | <1 min | 8 KB JSON |
 | Q2 steering (α × 3) | ~16 min | 12 KB JSON |
+| Q3 CoT faithfulness (4 pairs × 4 problems) | ~25 min CPU / ~25s GPU | 29 KB JSON |
 
 NPZ files are gitignored (size); JSON results are committed.
 

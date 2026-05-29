@@ -1,6 +1,19 @@
 # Future Work — Research Roadmap
 
-## Immediate Next Steps (Sprints 3–6, 2026)
+## Completed (as of May 2026)
+
+| Sprint | Result |
+|--------|--------|
+| Q1 activation patching (160m + 410m) | L0/P2 dominance, scale-invariant |
+| Q2 probing + steering | L3 AUC=1.00, asymmetric causal effect |
+| Q2 extensions (logit lens, FFN/attn decomp, steerability-decodability) | L0 MLP = 93.9% effect; L3 direction is "instruction" feature below logit-lens visibility |
+| Q3 CoT faithfulness (7-test Lanham battery) | 100% direct/CoT agreement; CoT is post-hoc confabulation |
+
+All three LessWrong drafts posting-ready. Unified narrative: L0/P2 commits the decision → L3 modulates confidence → CoT is post-hoc.
+
+---
+
+## Immediate Next Steps (Q4, 2026)
 
 ### Path Patching: L1/Last-Position Anomaly
 
@@ -13,18 +26,15 @@ The Producer-Consumer vs Publish-Subscribe pair shows an unexplained L1/last-pos
 
 ---
 
-### Q3: CoT Faithfulness in Retrieval-Augmented Design
+### Q3 Scale Replication: Does CoT Faithfulness Change with Scale?
 
-**Question**: When the model generates chain-of-thought reasoning about pattern selection ("I recommend Circuit Breaker because..."), does that reasoning causally determine the final recommendation, or is the CoT a post-hoc confabulation?
+Q3 found 100% direct/CoT agreement on pythia-160m — but pythia-160m was never trained on CoT data, so incoherent reasoning is expected. The key open question is whether RLHF-trained or instruction-tuned models show a different pattern.
 
-**Method**:
-1. **Early-exit test** (Lanham et al. 2023): Generate CoT with and without truncation at different points. If truncating the CoT mid-stream leaves the final answer unchanged, the CoT is not in the causal path.
-2. **Activation patching + CoT**: Run patching (clean vs corrupted context) while generating CoT. A patch that changes the *answer* but leaves the *stated reasoning* unchanged is direct evidence of mechanistic unfaithfulness.
-3. **Counterfactual reasoning test** (Turpin et al. 2023): Add a biasing hint ("I think it's the Retry pattern") to the prompt. If the model's CoT reasoning agrees with the hint despite the context indicating a different pattern, the CoT is sycophantically unfaithful.
+**Experiments**:
+- pythia-410m: same 7-test battery. Q1 showed scale-invariance for the patching locus; does Q3 also hold?
+- Mistral-7B-Instruct / Llama-3.1-8B-Instruct: test whether models trained to reason show higher CoT naming rates and whether the truncation sweep remains flat.
 
-**Why it matters**: If CoT faithfulness fails in RAG settings, then interpretability via inspecting model outputs is unreliable. Mechanical faithfulness (from activations) would be required to understand model behavior.
-
-**Expected outputs**: `experiments/q3_cot_faithfulness.py`, `output_q3_cot_faithfulness.json`, `Q3_FINDINGS.md`
+**Prediction**: The categorical decision (which pattern wins) will remain CoT-decoupled even in instruction-tuned models, because the decision is embedded at L0/P2. The CoT text will be more coherent and name the pattern more often, but will still be post-hoc (the logit is stable before CoT generation begins).
 
 ---
 
@@ -72,7 +82,7 @@ The current work studies a model that has the answer in its context and may or m
 
 | Target | Status |
 |--------|--------|
-| Q1 LessWrong post | Draft complete — `Q1_LESSWRONG_DRAFT.md` |
-| Q2 LessWrong post | Draft in progress — `Q2_LESSWRONG_DRAFT.md` |
-| Q3 post | Planned after experiment completion |
+| Q1 LessWrong post | POSTING-READY — `Q1_LESSWRONG_DRAFT.md` |
+| Q2 LessWrong post | POSTING-READY — `Q2_LESSWRONG_DRAFT.md` |
+| Q3 post | POSTING-READY — `Q3_LESSWRONG_DRAFT.md` (post after Q1 + Q2) |
 | Unified arXiv preprint | Q1+Q2+Q3 combined, post-Fellowship |

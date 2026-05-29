@@ -85,13 +85,34 @@ The pattern-name token embedding carries ~half the causal effect; the other half
 
 The causal asymmetry (erase-able but not inject-able) is consistent with "context coherence is necessary but not sufficient" — injecting the direction into gibberish cannot supply the missing pattern content.
 
+### Q3 — CoT Faithfulness (Complete)
+
+**Model**: pythia-160m
+
+**Finding**: Chain-of-thought reasoning is post-hoc confabulation — the categorical pattern-selection decision is entirely decoupled from the generated CoT text.
+
+| Metric | Value |
+|--------|-------|
+| Direct / CoT decision agreement | **100%** |
+| CoT names correct pattern | **6.25%** (1/16) |
+| Early-exit agreement (strip CoT setup) | **93.75%** |
+| Mean \|Δ logit\| direct → CoT | 0.87 |
+| Filler faithful rate | 56.25% (near chance) |
+| Truncation sweep | Flat — mean logit stable across 0%→100% CoT |
+| Retrieval swap faithful | 62.50% |
+| Constraint sensitive | **100%** |
+
+The model's categorical decision (which pattern wins) is committed at L0/P2 and is impervious to CoT content. The logit *magnitude* (confidence) remains sensitive to retrieval context (100% constraint-sensitive), consistent with the L3 grounding feature identified in Q2. The CoT texts themselves are incoherent (token repetition, empty steps, imported-module soup) — zero-information about the task — yet the model picks the correct pattern every time.
+
+**Connects Q1+Q2+Q3**: L0/P2 commits the categorical answer at embedding time → L3 modulates confidence based on context quality → CoT generates downstream of both without causal feedback into the committed answer.
+
 ---
 
 ## Alignment with Anthropic's Research Agenda
 
 - **Mechanistic interpretability**: Direct application of activation patching and linear probes to a real capability (RAG grounding), extending the ROME/causal-tracing lineage to the retrieval setting.
 - **Hallucination detection**: The L3 probe direction is a candidate feature for detecting when a model ignores its context — relevant to scalable oversight and faithfulness research.
-- **CoT faithfulness** (Q3 planned): Extends Lanham et al. (2023) and Turpin et al. (2023) — both Anthropic-authored — to the retrieval-augmented setting.
+- **CoT faithfulness** (Q3 complete): Extends Lanham et al. (2023) and Turpin et al. (2023) — both Anthropic-authored — to the retrieval-augmented setting. Result: CoT is post-hoc at this scale.
 - **Small-to-large generalization**: The 160m→410m replication is a first step toward the scaling question: at what parameter count do genuine mid-layer retrieval circuits emerge?
 
 ---
