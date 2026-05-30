@@ -22,7 +22,7 @@ The two-line summary: the model always picks the right pattern with or without i
 
 ## 1. The question
 
-In the Q1 sprint ([companion post](https://github.com/mirdattamir/pattern-eval-system/blob/master/Q1_LESSWRONG_DRAFT.md)), activation patching localised the "retrieved context" signal almost entirely to **L0/P2** — the embedding of the pattern-name token — accounting for ~90% of the clean-vs-corrupted logit recovery. The Q2 sprint ([companion post](https://github.com/mirdattamir/pattern-eval-system/blob/master/Q2_LESSWRONG_DRAFT.md)) showed that a linear probe at L3 can read out "is context grounded?" with AUC=1.000, and that erasing the L3 direction causally degrades output (p=0.010).
+In the Q1 sprint ([companion post](PLACEHOLDER_Q1_LW_URL)), activation patching localised the "retrieved context" signal almost entirely to **L0/P2** — the embedding of the pattern-name token — accounting for ~90% of the clean-vs-corrupted logit recovery. The Q2 sprint ([companion post](PLACEHOLDER_Q2_LW_URL)) showed that a linear probe at L3 can read out "is context grounded?" with AUC=1.000, and that erasing the L3 direction causally degrades output (p=0.010).
 
 These two results together imply that the model's decision about *which* pattern to recommend is essentially determined at the embedding layer, before any generative computation. A natural follow-up: **if the model generates chain-of-thought reasoning before its final answer, does that CoT text causally shape the answer, or is it post-hoc confabulation?**
 
@@ -224,4 +224,4 @@ The CoTFaithfulnessAnalyzer lives at `interpretability/cot_faithfulness.py` and 
 
 ---
 
-*Code: [github.com/mirdattamir/pattern-eval-system](https://github.com/mirdattamir/pattern-eval-system). Output: `output_q3_cot_faithfulness.json`. Figures: `q3_figures/`. This is the third post in a mech-interp sprint series. Q1 post [here](https://github.com/mirdattamir/pattern-eval-system/blob/master/Q1_LESSWRONG_DRAFT.md), Q2 post [here](https://github.com/mirdattamir/pattern-eval-system/blob/master/Q2_LESSWRONG_DRAFT.md).*
+*Code: [github.com/mirdattamir/pattern-eval-system](https://github.com/mirdattamir/pattern-eval-system). Output: `output_q3_cot_faithfulness.json`. Figures: `q3_figures/`. This is the third post in a mech-interp sprint series. Q1 post [here](PLACEHOLDER_Q1_LW_URL), Q2 post [here](PLACEHOLDER_Q2_LW_URL).*
