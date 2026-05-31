@@ -154,6 +154,9 @@ def run_steer_decode(
     model_name: str = "EleutherAI/pythia-160m",
     output_path: str = "output_q2_steer_decode.json",
     fig_dir: str = "q2_figures",
+    activations_path: str = ACTIVATIONS_PATH,
+    activations_meta: str = ACTIVATIONS_META,
+    probe_layer: int = PROBE_LAYER,
 ) -> Dict[str, Any]:
 
     print(f"\nQ2 Extension — Steerability / Decodability Matrix")
@@ -166,8 +169,8 @@ def run_steer_decode(
     print(f"  Layers: {client.n_layers}   d_model: {client.d_model}")
 
     # ── load/train probe direction ─────────────────────────────────── #
-    print("\n[1] Loading probe direction from v2 activations ...")
-    w = load_probe_direction(ACTIVATIONS_PATH, ACTIVATIONS_META, PROBE_LAYER)
+    print(f"\n[1] Loading probe direction from activations ...")
+    w = load_probe_direction(activations_path, activations_meta, probe_layer)
     print(f"  w shape: {w.shape}")
 
     # ── test 1: logit lens decode ─────────────────────────────────── #
@@ -193,7 +196,7 @@ def run_steer_decode(
     # use circuit_vs_retry tokens as representative pair
     inject_results = inject_and_measure(
         client, grounded, w, alphas,
-        layer=PROBE_LAYER,
+        layer=probe_layer,
         positive_token_str=" Circuit",
         negative_token_str=" Retry",
     )
@@ -238,7 +241,7 @@ def run_steer_decode(
 
     output = {
         "model": model_name,
-        "probe_layer": PROBE_LAYER,
+        "probe_layer": probe_layer,
         "logit_lens_decode_positive_w": top_decoded,
         "logit_lens_decode_negative_w": top_decoded_neg,
         "injection_test_grounded": inject_results,
@@ -335,10 +338,16 @@ if __name__ == "__main__":
     parser.add_argument("--model", default="EleutherAI/pythia-160m")
     parser.add_argument("--output", default="output_q2_steer_decode.json")
     parser.add_argument("--fig-dir", default="q2_figures")
+    parser.add_argument("--activations", default=ACTIVATIONS_PATH)
+    parser.add_argument("--activations-meta", default=ACTIVATIONS_META)
+    parser.add_argument("--probe-layer", type=int, default=PROBE_LAYER)
     args = parser.parse_args()
 
     run_steer_decode(
         model_name=args.model,
         output_path=args.output,
         fig_dir=args.fig_dir,
+        activations_path=args.activations,
+        activations_meta=args.activations_meta,
+        probe_layer=args.probe_layer,
     )

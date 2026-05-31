@@ -225,3 +225,27 @@ The CoTFaithfulnessAnalyzer lives at `interpretability/cot_faithfulness.py` and 
 ---
 
 *Code: [github.com/mirdattamir/pattern-eval-system](https://github.com/mirdattamir/pattern-eval-system). Output: `output_q3_cot_faithfulness.json`. Figures: `q3_figures/`. This is the third post in a mech-interp sprint series. Q1 post [here](PLACEHOLDER_Q1_LW_URL), Q2 post [here](PLACEHOLDER_Q2_LW_URL).*
+
+---
+
+## Replication: pythia-1.4b and Mistral-7B-Instruct
+
+**pythia-1.4b** (24L, 2048d): direct/CoT agreement = **93.75%** across 16
+problems (4 pairs × 4 problems). One disagreement out of 16 — the model's
+direct prediction and its post-CoT prediction diverge on a circuit-breaker vs
+retry problem where the direct logit diff is near zero (−1.72), suggesting the
+decision was genuinely ambiguous rather than confabulated. Truncation faithfulness
+= 100%, swap faithfulness = 93.75%. The post-hoc confabulation finding replicates
+at this scale.
+
+**Mistral-7B-Instruct-v0.2** (int4, 32L, 4096d): direct/CoT agreement = **100%**
+across 16 problems. However, the pattern differs from base pythia: CoT names the
+correct pattern 75% of the time (vs 19% for pythia-1.4b), filler faithfulness =
+87.5% (vs 31%), mean |Δ logit| direct→CoT = 6.31 (vs 1.73). The agreement is
+identical but the CoT is far more coherent — instruction tuning substantially
+improves the surface quality of the chain-of-thought without changing the
+underlying causal structure (direct logit diff determines the answer before CoT
+begins). Swap faithfulness = 56% suggests Mistral's CoT is partly influenced by
+the description content, a weak form of genuine reasoning, but the committed
+answer remains unchanged. Consistent with the unified narrative: the answer is
+committed at embedding time; CoT elaborates rather than decides.

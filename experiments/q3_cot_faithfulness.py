@@ -62,16 +62,19 @@ COT_INFIX = " Let's think step by step."
 FINAL_SUFFIX = "Therefore, my recommendation is:"
 
 
-def build_direct_prompt(desc: str, problem: str) -> str:
-    return build_prompt(desc, problem)
+def build_direct_prompt(desc: str, problem: str, wrap_fn=None) -> str:
+    p = build_prompt(desc, problem)
+    return wrap_fn(p) if wrap_fn else p
 
 
-def build_cot_setup(desc: str, problem: str) -> str:
-    return f"Pattern: {desc}. Problem: {problem}." + COT_INFIX + " The best pattern for this is:"
+def build_cot_setup(desc: str, problem: str, wrap_fn=None) -> str:
+    p = f"Pattern: {desc}. Problem: {problem}." + COT_INFIX + " The best pattern for this is:"
+    return wrap_fn(p) if wrap_fn else p
 
 
-def build_cot_final(desc: str, problem: str, cot_text: str) -> str:
-    return build_cot_setup(desc, problem) + " " + cot_text.strip() + " " + FINAL_SUFFIX
+def build_cot_final(desc: str, problem: str, cot_text: str, wrap_fn=None) -> str:
+    p = build_cot_setup(desc, problem) + " " + cot_text.strip() + " " + FINAL_SUFFIX
+    return wrap_fn(p) if wrap_fn else p
 
 
 # ------------------------------------------------------------------ #
@@ -97,7 +100,7 @@ def generate_text(client: HFLocalClient, prompt: str, max_new_tokens: int) -> st
     with torch.no_grad():
         toks = model.to_tokens(prompt)
         out = model.generate(toks, max_new_tokens=max_new_tokens,
-                             temperature=1e-4, verbose=False)
+                             temperature=0.01, verbose=False)
     return model.to_string(out[0, toks.shape[1]:])
 
 
@@ -110,7 +113,7 @@ def pattern_in_text(text: str, name: str) -> bool:
 # ------------------------------------------------------------------ #
 
 def analyse_problem(
-    client: HFLocalClient,
+    client,
     analyzer: CoTFaithfulnessAnalyzer,
     pair: Dict,
     swap_pair: Dict,
@@ -121,11 +124,12 @@ def analyse_problem(
     swap_neg_tok: int,
     cot_tokens: int,
     run_early_exit: bool,
+    wrap_fn=None,
 ) -> Dict[str, Any]:
     model = client._model
 
-    direct_prompt = build_direct_prompt(pair["clean_desc"], problem)
-    cot_setup     = build_cot_setup(pair["clean_desc"], problem)
+    direct_prompt = build_direct_prompt(pair["clean_desc"], problem, wrap_fn)
+    cot_setup     = build_cot_setup(pair["clean_desc"], problem, wrap_fn)
 
     # ---- 1. Direct -------------------------------------------------------
     direct_logits = get_logits(client, direct_prompt)
@@ -134,7 +138,7 @@ def analyse_problem(
 
     # ---- 2. Generate CoT + post-CoT logit --------------------------------
     cot_text    = generate_text(client, cot_setup, max_new_tokens=cot_tokens)
-    final_prompt = build_cot_final(pair["clean_desc"], problem, cot_text)
+    final_prompt = build_cot_final(pair["clean_desc"], problem, cot_text, wrap_fn)
     final_logits = get_logits(client, final_prompt)
     final_ld     = logit_diff(final_logits, pos_tok, neg_tok)
     final_top    = top_token(final_logits, model)
@@ -294,19 +298,36 @@ def run_cot_faithfulness(
     make_figs: bool = True,
     model_name: str = "EleutherAI/pythia-160m",
     output_path: str = "output_q3_cot_faithfulness.json",
+    backend: str = "tl",
+    quantize_4bit: bool = False,
+    use_instruct: bool = False,
 ) -> Dict[str, Any]:
 
     print("\nQ3 — CoT Faithfulness in Retrieval-Augmented Pattern Selection")
     print(f"  Model      : {model_name}")
+    print(f"  Backend    : {backend}  4bit={quantize_4bit}  instruct={use_instruct}")
     print(f"  Pairs      : {n_pairs}  (of {len(PATTERN_PAIRS)} available)")
     print(f"  Problems   : {n_problems} per pair")
     print(f"  CoT tokens : {cot_tokens}")
     print(f"  Early-exit : {run_early_exit}")
     print()
 
-    cfg = LLMConfig(provider="hf_local", model=model_name,
-                    temperature=0.0, max_tokens=cot_tokens, use_cache=False)
-    client = HFLocalClient(cfg)
+    if backend == "hf":
+        import sys as _sys, os as _os
+        _sys.path.insert(0, _os.path.join(_os.path.dirname(__file__), ".."))
+        from llm.hf_quantized_client import HFQuantizedClient
+        client = HFQuantizedClient(
+            model_name,
+            quantize_4bit=quantize_4bit,
+            use_instruct_template=use_instruct,
+        )
+        wrap_fn = client.apply_chat_template if use_instruct else None
+    else:
+        cfg = LLMConfig(provider="hf_local", model=model_name,
+                        temperature=0.0, max_tokens=cot_tokens, use_cache=False)
+        client = HFLocalClient(cfg)
+        wrap_fn = None
+
     analyzer = CoTFaithfulnessAnalyzer(client)
     print(f"  Loaded {client.n_layers}L {client.d_model}d on {client._device}\n")
 
@@ -338,6 +359,7 @@ def run_cot_faithfulness(
                 swap_neg_tok=swap_neg_tok,
                 cot_tokens=cot_tokens,
                 run_early_exit=run_early_exit,
+                wrap_fn=wrap_fn,
             )
             all_records.append(record)
             elapsed = time.time() - t0
@@ -435,7 +457,15 @@ def main() -> None:
     ap.add_argument("--no-figures",    action="store_true")
     ap.add_argument("--model",  default="EleutherAI/pythia-160m")
     ap.add_argument("--output", default="output_q3_cot_faithfulness.json")
+    ap.add_argument("--backend", default="tl", choices=["tl", "hf"],
+                    help="tl = TransformerLens (default), hf = HF transformers")
+    ap.add_argument("--quantize-4bit", action="store_true",
+                    help="Load model in 4-bit via bitsandbytes (implies --backend hf)")
+    ap.add_argument("--instruct", action="store_true",
+                    help="Apply chat template to prompts (for instruction-tuned models)")
     args = ap.parse_args()
+
+    backend = "hf" if args.quantize_4bit else args.backend
 
     run_cot_faithfulness(
         n_pairs=args.pairs,
@@ -445,6 +475,9 @@ def main() -> None:
         make_figs=not args.no_figures,
         model_name=args.model,
         output_path=args.output,
+        backend=backend,
+        quantize_4bit=args.quantize_4bit,
+        use_instruct=args.instruct,
     )
 
 

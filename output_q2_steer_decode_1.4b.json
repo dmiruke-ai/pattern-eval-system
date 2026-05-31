@@ -1,0 +1,215 @@
+{
+  "model": "EleutherAI/pythia-1.4b",
+  "probe_layer": 2,
+  "logit_lens_decode_positive_w": [
+    {
+      "token": " law",
+      "logit": 8.898
+    },
+    {
+      "token": "\n",
+      "logit": 8.836
+    },
+    {
+      "token": "ab",
+      "logit": 8.781
+    },
+    {
+      "token": " [",
+      "logit": 8.758
+    },
+    {
+      "token": "orth",
+      "logit": 7.996
+    },
+    {
+      "token": " Beyond",
+      "logit": 7.898
+    },
+    {
+      "token": "ident",
+      "logit": 7.793
+    },
+    {
+      "token": " Papers",
+      "logit": 7.684
+    },
+    {
+      "token": " \"",
+      "logit": 7.59
+    },
+    {
+      "token": " sales",
+      "logit": 7.422
+    },
+    {
+      "token": " paper",
+      "logit": 7.414
+    },
+    {
+      "token": " Hide",
+      "logit": 7.258
+    },
+    {
+      "token": " uintptr",
+      "logit": 7.234
+    },
+    {
+      "token": "pool",
+      "logit": 7.207
+    },
+    {
+      "token": " Law",
+      "logit": 7.172
+    },
+    {
+      "token": "if",
+      "logit": 7.133
+    },
+    {
+      "token": " sk",
+      "logit": 7.07
+    },
+    {
+      "token": " nation",
+      "logit": 7.07
+    },
+    {
+      "token": " waves",
+      "logit": 7.062
+    },
+    {
+      "token": "'s",
+      "logit": 7.027
+    }
+  ],
+  "logit_lens_decode_negative_w": [
+    {
+      "token": "nai",
+      "logit": 12.414
+    },
+    {
+      "token": "IDA",
+      "logit": 10.82
+    },
+    {
+      "token": "OLOR",
+      "logit": 10.469
+    },
+    {
+      "token": "sov",
+      "logit": 10.102
+    },
+    {
+      "token": " amen",
+      "logit": 9.742
+    },
+    {
+      "token": "rers",
+      "logit": 9.672
+    },
+    {
+      "token": "cibly",
+      "logit": 9.648
+    },
+    {
+      "token": " reduct",
+      "logit": 9.555
+    },
+    {
+      "token": "OA",
+      "logit": 9.344
+    },
+    {
+      "token": " misunderstanding",
+      "logit": 9.258
+    },
+    {
+      "token": "tten",
+      "logit": 9.258
+    },
+    {
+      "token": "down",
+      "logit": 9.109
+    },
+    {
+      "token": "elves",
+      "logit": 9.094
+    },
+    {
+      "token": " advertis",
+      "logit": 9.055
+    },
+    {
+      "token": " insistence",
+      "logit": 8.977
+    },
+    {
+      "token": "EA",
+      "logit": 8.953
+    },
+    {
+      "token": "Aye",
+      "logit": 8.945
+    },
+    {
+      "token": "DER",
+      "logit": 8.844
+    },
+    {
+      "token": " ace",
+      "logit": 8.773
+    },
+    {
+      "token": "Tc",
+      "logit": 8.734
+    }
+  ],
+  "injection_test_grounded": {
+    "0": {
+      "mean_ld": -2.3047,
+      "n": 10
+    },
+    "10": {
+      "mean_ld": -2.2492,
+      "n": 10
+    },
+    "20": {
+      "mean_ld": -2.4098,
+      "n": 10
+    },
+    "40": {
+      "mean_ld": -2.2369,
+      "n": 10
+    }
+  },
+  "steerability": {
+    "grounded_to_garbled_alpha20": {
+      "delta": -0.5,
+      "p": 0.031,
+      "confirmed": true
+    },
+    "grounded_to_garbled_alpha40": {
+      "delta": -0.75,
+      "p": 0.01,
+      "confirmed": true
+    },
+    "garbled_to_grounded_all": {
+      "delta": "+0.05-0.10",
+      "p": ">0.34",
+      "confirmed": false
+    }
+  },
+  "decodability": {
+    "top1_token": " law",
+    "top1_logit": 8.898,
+    "logit_spread": 0.902,
+    "is_decodable": false,
+    "verdict": "not_decodable"
+  },
+  "matrix": {
+    "steerable": true,
+    "decodable": false,
+    "category": "steerable + not_decodable"
+  }
+}

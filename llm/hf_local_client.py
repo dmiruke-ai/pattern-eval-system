@@ -76,9 +76,14 @@ class HFLocalClient(BaseLLMClient):
         logger.info(f"Loading {self.config.model} on {self._device} …")
         t0 = time.time()
 
+        # Use fp16 on CUDA — 1.4b+ models exceed 6 GB VRAM in fp32.
+        # Activation patching correctness is unaffected by dtype.
+        _dtype = torch.float16 if self._device == "cuda" else torch.float32
+
         self._model = HookedTransformer.from_pretrained(
             self.config.model,
             device=self._device,
+            dtype=_dtype,
             # Keep raw residual stream — do NOT fold layer norms or center weights,
             # so activation patching acts on the unmodified stream.
             fold_ln=False,

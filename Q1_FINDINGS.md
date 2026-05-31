@@ -283,6 +283,25 @@ single pair — raw data in `output_q1_mlp_producer.json`.
 
 ---
 
+## Model Expansion — pythia-1.4b (Sprint 5)
+
+Replicated Q1 on pythia-1.4b (24 layers, d_model=2048, fp16 on RTX 2060).
+
+| Metric | pythia-160m | pythia-1.4b |
+|---|---|---|
+| Peak layer | L0 | L1 |
+| Peak position | P2 | P2 |
+| Max effect (layer profile) | 0.901 | 0.826 |
+
+The L0/P2 dominance finding partially replicates: the peak position (P2) is
+scale-invariant, but the dominant layer shifts from L0 to L1 in the 1.4b model.
+Effect size decreases slightly (0.901 → 0.826), consistent with larger models
+distributing categorical information across more layers. The early-layer,
+last-context-position signature remains the primary causal site.
+
+Note: runs used fp16 (model too large for fp32 on 6GB VRAM); activation
+patching correctness is unaffected by dtype.
+
 ## Files
 
 | File | Purpose |

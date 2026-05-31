@@ -414,6 +414,32 @@ in the class of subspace features studied in mechanistic interpretability.
 | `output_q1_logit_lens.json`                      | Logit lens trajectory results |
 | `output_q2_ffn_attn_decomp.json`                 | FFN vs attn decomposition results |
 | `output_q2_steer_decode.json`                    | Steerability-decodability results |
+| `output_q2_activations_1.4b.npz`                 | 1.4b activations (187×24×2048) |
+| `output_q2_probe_results_1.4b.json`              | 1.4b probe results |
+| `output_q2_steer_decode_1.4b.json`               | 1.4b steer-decode matrix |
+| `output_q2_steering_1.4b.json`                   | 1.4b steering causal validation |
+| `q2_figures/q2_auc_vs_layer_1.4b.png`            | 1.4b AUC curve |
+
+## Model Expansion — pythia-1.4b (Sprint 5)
+
+Replicated Q2 on pythia-1.4b (24L, d_model=2048) using the same v2
+length-matched dataset (187 examples, 82 grounded / 105 garbled).
+
+| Metric | pythia-160m v2 | pythia-1.4b |
+|---|---|---|
+| Best probe layer | L3 | **L2** |
+| Best probe AUC | 1.00 | 1.00 |
+| Shuffled AUC (control) | ~0.50 | ~0.51 |
+| Steer p-value (best α) | 0.010 (α=40) | 0.048 (α=40) |
+| Steer-decode verdict | not_decodable | not_decodable |
+
+The linear probe result is fully scale-invariant: AUC=1.00 at the best layer in
+both models, with shuffled controls near chance. The best layer moves earlier
+(L3→L2), consistent with larger models encoding information in shallower layers.
+Steerability replicates with weaker significance (p=0.048 vs p=0.010), likely
+due to the fp16 generation used for 1.4b introducing small distributional shifts
+at high alpha. The not_decodable verdict holds: the grounding direction operates
+below logit-lens visibility in both models.
 | `q2_figures/q2_auc_vs_layer.png`                 | v1 AUC curve (confounded) |
 | `q2_figures/q2_auc_vs_layer_v2.png`              | **v2 AUC curve (clean)** |
 | `q1_figures/q1_logit_lens_mean.png`              | Logit diff trajectories (mean ± std) |

@@ -57,10 +57,13 @@ except ImportError as exc:
 # Helpers
 # ------------------------------------------------------------------ #
 
-def load_v2_data() -> Tuple[np.ndarray, np.ndarray, List[Dict]]:
-    """Return activations [N, 12, 768], labels [N], examples list."""
-    acts_file = Path("output_q2_activations_v2.npz")
-    dataset_file = Path("output_q2_dataset_v2.json")
+def load_v2_data(
+    acts_path: str = "output_q2_activations_v2.npz",
+    dataset_path: str = "output_q2_dataset_v2.json",
+) -> Tuple[np.ndarray, np.ndarray, List[Dict]]:
+    """Return activations [N, n_layers, d_model], labels [N], examples list."""
+    acts_file = Path(acts_path)
+    dataset_file = Path(dataset_path)
 
     if not acts_file.exists():
         raise FileNotFoundError(f"{acts_file} not found — run q2_collect_activations.py first")
@@ -167,7 +170,7 @@ def generate_steered(
             output = model.generate(
                 tokens,
                 max_new_tokens=max_new_tokens,
-                temperature=1e-4,
+                temperature=0.01,
                 verbose=False,
             )
     finally:
@@ -184,7 +187,7 @@ def generate_baseline(client: HFLocalClient, prompt: str, max_new_tokens: int = 
         output = model.generate(
             tokens,
             max_new_tokens=max_new_tokens,
-            temperature=1e-4,
+            temperature=0.01,
             verbose=False,
         )
     new_tokens = output[0, tokens.shape[1]:]
@@ -202,6 +205,9 @@ def run_steering(
     seed: int = 42,
     max_new_tokens: int = 40,
     output_path: str = "output_q2_steering.json",
+    model_name: str = "EleutherAI/pythia-160m",
+    acts_path: str = "output_q2_activations_v2.npz",
+    dataset_path: str = "output_q2_dataset_v2.json",
 ) -> Dict[str, Any]:
 
     if alphas is None:
@@ -210,14 +216,15 @@ def run_steering(
     rng = random.Random(seed)
 
     print("Q2 Sprint 2D — Steering Vector Causal Validation")
+    print(f"  Model       : {model_name}")
     print(f"  Probe layer : L{layer}")
     print(f"  Alphas      : {alphas}")
     print(f"  N per class : {n_per_class}")
     print()
 
     # --- 1. Load data -------------------------------------------------------
-    print("Loading v2 activations and dataset ...")
-    acts, labels, examples = load_v2_data()
+    print("Loading activations and dataset ...")
+    acts, labels, examples = load_v2_data(acts_path, dataset_path)
     pattern_components = load_pattern_components()
     print(f"  {len(examples)} examples ({int((labels==0).sum())} grounded, "
           f"{int((labels==1).sum())} garbled)")
@@ -240,10 +247,10 @@ def run_steering(
     garbled_sample  = garbled_idxs[:n_per_class]
 
     # --- 4. Load model -------------------------------------------------------
-    print("Loading pythia-160m ...")
+    print(f"Loading {model_name} ...")
     cfg = LLMConfig(
         provider="hf_local",
-        model="EleutherAI/pythia-160m",
+        model=model_name,
         temperature=0.0,
         max_tokens=max_new_tokens,
         use_cache=False,
@@ -382,7 +389,7 @@ def run_steering(
 
     output = {
         "experiment": "Q2_steering",
-        "model": "EleutherAI/pythia-160m",
+        "model": model_name,
         "probe_layer": layer,
         "probe_train_accuracy": probe_acc,
         "direction_norm": float(np.linalg.norm(direction_np)),
@@ -411,6 +418,9 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--max-new-tokens", type=int, default=40)
     ap.add_argument("--output", default="output_q2_steering.json")
+    ap.add_argument("--model", default="EleutherAI/pythia-160m")
+    ap.add_argument("--activations", default="output_q2_activations_v2.npz")
+    ap.add_argument("--dataset", default="output_q2_dataset_v2.json")
     args = ap.parse_args()
 
     run_steering(
@@ -420,6 +430,9 @@ def main():
         seed=args.seed,
         max_new_tokens=args.max_new_tokens,
         output_path=args.output,
+        model_name=args.model,
+        acts_path=args.activations,
+        dataset_path=args.dataset,
     )
 
 
