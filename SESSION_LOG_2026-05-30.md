@@ -50,3 +50,45 @@ MODEL=EleutherAI/pythia-1.4b SUFFIX=1.4b bash scripts/run_sprint_1b.sh
 - fp16: fits pythia up to ~1.4b comfortably, ~2.8b tight
 - int4: fits any 7B model for inference (Q3 only — no activation patching)
 - Activation patching needs fp16 → 7B models not feasible for Q1/Q2 on this hardware
+
+---
+
+## Session 2026-05-31 continuation
+
+### Sprint 5 — Model Expansion (completed)
+
+**pythia-1.4b Q1/Q2/Q3:**
+- Q1: peak L1/P2, effect=0.826 (vs 160m L0/P2 0.901)
+- Q2: probe AUC=1.00 at L2; steer p=0.048 at α=40
+- Q3: 93.75% direct/CoT agreement
+
+**Mistral-7B-Instruct-v0.2 (int4) Q3:**
+- 100% agreement; CoT correct 75% (vs 6-19% for base models)
+- Instruction tuning improves coherence, not causal structure
+
+**Code fixes required during sprint:**
+- fp16 loading added to `hf_local_client.py` (1.4b too large for fp32 on 6GB)
+- temperature 1e-4 → 0.01 in q2_steer + q3 (fp16 NaN in TL generation)
+- `--activations/--model/--probe-layer` args patched into q2_steerability_decodability.py
+
+### Open questions — answered from existing data
+
+- **L1 path patching**: ANSWERED — `output_q1_path_patch.json` already existed.
+  L0 MLP at last pos (recovery=1.057) is the source; L0 attention contributes −0.067
+- **Steerability asymmetry**: ANSWERED — genuine effect size drop r=0.575→0.442,
+  not a noise/sample-size issue
+- **CoT under ambiguity**: partial — one natural case found (1.4b, direct_ld=−1.72, CoT corrected)
+- **Coherent-but-irrelevant**: partial — Q3 swap proxy exists; Q2 probe test still open
+
+### New files committed (5e48736)
+
+- `INTERPRETABILITY_PATTERNS.md` — 7 techniques with findings and numbers
+- `SOFTWARE_DESIGN_PATTERNS.md` — 21-pattern reference
+- `RESEARCH_REPORT.pdf` — 11-page Anthropic/MATS PDF
+- `scripts/generate_report_pdf.py` — PDF generator
+
+### Tomorrow
+
+- Fellowship posting (Q1, Q2, Q3 on LW) — deadline TODAY
+- Presentation polish: improve PDF, add abstract/open-questions slide
+- Run coherent-but-irrelevant experiment (highest-value Q2 sharpening)
