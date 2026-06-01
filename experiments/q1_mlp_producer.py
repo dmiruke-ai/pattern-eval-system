@@ -43,6 +43,7 @@ from experiments.q1_activation_patching import PATTERN_PAIRS, build_prompt
 
 
 def main() -> None:
+    """Run mlp_out activation patching for the Producer-Consumer pair and save results."""
     print("\nQ1 Sprint 1A.5 — mlp_out patching for Producer-Consumer pair")
 
     cfg = LLMConfig(provider="hf_local", model="EleutherAI/pythia-160m",

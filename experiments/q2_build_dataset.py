@@ -54,6 +54,7 @@ MAX_NEW_TOKENS = 40
 
 
 def load_library() -> List[Dict[str, Any]]:
+    """Load and return the raw pattern list from the JSON library file."""
     return json.load(open(PATTERN_LIBRARY_PATH))["patterns"]
 
 
@@ -75,6 +76,7 @@ def make_problems(p: Dict[str, Any]) -> List[str]:
 
 
 def build_grounded_prompt(p: Dict[str, Any], problem: str) -> str:
+    """Build the grounded prompt string (pattern context + problem) for a pattern."""
     return (
         f"Pattern: {p['name']}.\n"
         f"Components: {', '.join(p['components'])}.\n"
@@ -85,6 +87,7 @@ def build_grounded_prompt(p: Dict[str, Any], problem: str) -> str:
 
 
 def build_ablated_prompt(problem: str) -> str:
+    """Build the ablated prompt string (problem only, no pattern context)."""
     return (
         f"Problem: {problem}.\n"
         f"The key components needed are:"
@@ -98,6 +101,7 @@ def count_component_references(completion: str, components: List[str]) -> int:
 
 
 def main():
+    """Build the Q2 grounded-vs-ablated dataset, generate completions, and save JSON."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="EleutherAI/pythia-160m")
     ap.add_argument("--patterns", type=int, default=None,

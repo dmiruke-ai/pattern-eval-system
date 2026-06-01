@@ -30,6 +30,7 @@ class PatternImplementation:
     typescript: Optional[str] = None
 
     def to_dict(self) -> Dict:
+        """Serialize language implementations to a dict keyed by language name."""
         return {
             "python": self.python,
             "go": self.go,

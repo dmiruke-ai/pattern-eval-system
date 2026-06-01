@@ -66,6 +66,7 @@ MAX_NEW_TOKENS = 40
 # ---------------------------------------------------------------------------
 
 def build_context_block(p: Dict[str, Any]) -> str:
+    """Return the context substring of a grounded prompt for pattern p."""
     return (
         f"Pattern: {p['name']}.\n"
         f"Components: {', '.join(p['components'])}.\n"
@@ -83,6 +84,7 @@ def build_prompt(context_pattern: Dict[str, Any], problem: str) -> str:
 
 
 def make_problems(p: Dict[str, Any]) -> List[str]:
+    """Generate five probe-training problem variants derived from pattern p's own fields."""
     use_cases = p.get("metadata", {}).get("use_cases", [])
     uc = use_cases[0] if use_cases else f"a {p['problem_type']} system"
     failure = p["failure_modes"][0] if p.get("failure_modes") else "common failures"
@@ -98,6 +100,7 @@ def make_problems(p: Dict[str, Any]) -> List[str]:
 
 
 def count_component_references(text: str, components: List[str]) -> int:
+    """Count how many component names appear (case-insensitively) in text."""
     text = text.lower()
     return sum(1 for c in components if c.lower() in text)
 
@@ -107,6 +110,7 @@ def count_component_references(text: str, components: List[str]) -> int:
 # ---------------------------------------------------------------------------
 
 def probe_one_layer(X: np.ndarray, y: np.ndarray) -> float:
+    """Train a logistic probe on activations X with labels y; return ROC-AUC on a 20% held-out split."""
     if len(np.unique(y)) < 2:
         return 0.5
     X_tr, X_te, y_tr, y_te = train_test_split(
@@ -122,6 +126,7 @@ def probe_one_layer(X: np.ndarray, y: np.ndarray) -> float:
 # ---------------------------------------------------------------------------
 
 def main() -> None:
+    """Collect activations for coherent-but-irrelevant prompts, train probes, and save results."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="EleutherAI/pythia-160m")
     ap.add_argument("--patterns", type=int, default=None,

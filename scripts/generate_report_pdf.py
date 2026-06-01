@@ -54,10 +54,12 @@ FIG_W, FIG_H = 11.0, 8.5   # US letter landscape
 
 
 def new_fig():
+    """Create and return a new US-letter-landscape matplotlib figure."""
     return plt.figure(figsize=(FIG_W, FIG_H), facecolor=C_DARK)
 
 
 def header_bar(fig, title, subtitle="", y=0.97, fontsize=18):
+    """Add a centered title and optional subtitle to the top of fig."""
     fig.text(0.5, y,   title,    ha="center", va="top",
              fontsize=fontsize, color=C_WHITE, fontweight="bold")
     if subtitle:
@@ -66,6 +68,7 @@ def header_bar(fig, title, subtitle="", y=0.97, fontsize=18):
 
 
 def footer(fig, page_num, total):
+    """Add page-number and repo URL footer text to the bottom of fig."""
     fig.text(0.5,  0.01, f"Pattern-Based Interpretability Research  ·  page {page_num}/{total}",
              ha="center", fontsize=8, color=C_GREY)
     fig.text(0.02, 0.01, "github.com/mirdattamir/pattern-eval-system",
@@ -122,6 +125,7 @@ def text_box(fig, rect, lines, fontsize=9, leading=0.022):
 
 
 def load_json_safe(path):
+    """Load a JSON file relative to ROOT, returning an empty dict on any error."""
     try:
         return json.load(open(ROOT / path))
     except Exception:
@@ -144,6 +148,7 @@ q3_mis  = load_json_safe("output_q3_cot_faithfulness_mistral7b.json")
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def page_title(pdf):
+    """Render and append the title/cover page to the PDF."""
     fig = new_fig()
     # gradient-like background via a rectangle
     ax_bg = fig.add_axes([0, 0, 1, 1])
@@ -190,6 +195,7 @@ def page_title(pdf):
 
 
 def page_overview(pdf):
+    """Render and append the research overview page to the PDF."""
     fig = new_fig()
     header_bar(fig, "Research Overview", "Pattern-Based Design System + Interpretability")
 
@@ -265,6 +271,7 @@ def page_overview(pdf):
 
 
 def page_q1_main(pdf):
+    """Render and append the Q1 main activation-patching results page."""
     fig = new_fig()
     header_bar(fig, "Q1 — Activation Patching",
                "Where does the model commit to a pattern?")
@@ -293,6 +300,7 @@ def page_q1_main(pdf):
 
 
 def page_q1_control(pdf):
+    """Render and append the Q1 control-experiment results page."""
     fig = new_fig()
     header_bar(fig, "Q1 — Control + Head Decomposition",
                "Is the L0/P2 effect real? Which components carry it?")
@@ -322,6 +330,7 @@ def page_q1_control(pdf):
 
 
 def page_q1_logit_lens(pdf):
+    """Render and append the Q1 logit-lens trajectory page."""
     fig = new_fig()
     header_bar(fig, "Q1 — Logit Lens  +  Scale Comparison",
                "When is the answer readable? Does the finding scale?")
@@ -352,6 +361,7 @@ def page_q1_logit_lens(pdf):
 
 
 def page_q2_probes(pdf):
+    """Render and append the Q2 linear probing results page."""
     fig = new_fig()
     header_bar(fig, "Q2 — Linear Probing",
                "Is retrieval quality linearly encoded in the residual stream?")
@@ -381,6 +391,7 @@ def page_q2_probes(pdf):
 
 
 def page_q2_steer(pdf):
+    """Render and append the Q2 steering vector and FFN/Attn decomposition page."""
     fig = new_fig()
     header_bar(fig, "Q2 — Steering Vector  +  FFN/Attn Decomposition",
                "Is the probe direction causally upstream of generation?")
@@ -431,6 +442,7 @@ def page_q2_steer(pdf):
 
 
 def page_q3_main(pdf):
+    """Render and append the Q3 CoT faithfulness main results page."""
     fig = new_fig()
     header_bar(fig, "Q3 — CoT Faithfulness",
                "Does the model's reasoning cause its answer?")
@@ -460,6 +472,7 @@ def page_q3_main(pdf):
 
 
 def page_q3_scale(pdf):
+    """Render and append the Q3 cross-scale and instruction-tuning comparison page."""
     fig = new_fig()
     header_bar(fig, "Q3 — Scale + Instruction Tuning",
                "Does the faithfulness pattern hold across model sizes?")
@@ -528,6 +541,7 @@ def page_q3_scale(pdf):
 
 
 def page_summary(pdf):
+    """Render and append the cross-question summary and conclusions page."""
     fig = new_fig()
     header_bar(fig, "Findings Summary",
                "Three experiments, one narrative")
@@ -598,6 +612,7 @@ def page_summary(pdf):
 
 
 def page_next_experiments(pdf):
+    """Render and append the open questions and future experiments page."""
     fig = new_fig()
     header_bar(fig, "Next Experiments — Open Questions",
                "Feasibility, effort, and resources on RTX 2060")

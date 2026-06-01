@@ -69,7 +69,23 @@ def run_q1_control(
     max_pairs: int | None = None,
     output_path: str = "output_q1_control.json",
 ) -> Dict[str, Any]:
+    """
+    Run the Q1 position-vs-content control experiment and save results.
 
+    For each prompt pair, replaces the clean pattern-name token at position 2
+    with a semantically unrelated token (e.g. " banana") and measures how much
+    patching this perturbed activation recovers the clean logit difference.
+    A drop vs. the original Q1 result confirms content-specificity.
+
+    Args:
+        model_name:  HuggingFace model ID.
+        component:   Residual stream component to patch.
+        max_pairs:   Limit dataset size (None = all).
+        output_path: Destination for JSON results.
+
+    Returns:
+        Dict with per-pair control effects and summary statistics.
+    """
     print(f"\nQ1 Control — random-token patching at P2")
     print(f"  Model:     {model_name}")
     print(f"  Component: {component}")
@@ -182,7 +198,9 @@ def run_q1_control(
             ctrl_act = control_cache[hook_name]  # [1, ctrl_seq, d_model]
             for pos in range(max_patch_pos):
                 def make_hook(act, p):
+                    """Return a hook that splices position p from the control cache into the corrupted stream."""
                     def patch_hook(activation: torch.Tensor, hook: Any):
+                        """Replace position p with the control (perturbed-clean) activation."""
                         activation = activation.clone()
                         activation[:, p, :] = act[:, p, :]
                         return activation
@@ -300,6 +318,7 @@ def run_q1_control(
 
 
 def main():
+    """CLI entry point: parse arguments and invoke run_q1_control()."""
     ap = argparse.ArgumentParser(description="Q1 control: random-token patching at P2")
     ap.add_argument("--model", default="EleutherAI/pythia-160m")
     ap.add_argument("--component", default="resid_pre",

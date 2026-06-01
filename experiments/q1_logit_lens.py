@@ -106,6 +106,7 @@ PATTERN_PAIRS: List[Dict[str, Any]] = [
 
 
 def build_prompt(desc: str, problem: str) -> str:
+    """Return the standard logit-lens prompt string for a description and problem."""
     return f"Pattern: {desc}. Problem: {problem}. Recommendation:"
 
 
@@ -185,7 +186,21 @@ def run_logit_lens(
     output_path: str = "output_q1_logit_lens.json",
     fig_dir: str = "q1_figures",
 ) -> Dict[str, Any]:
+    """
+    Run the logit-lens trajectory experiment and save figures + JSON results.
 
+    For each (clean, corrupted) prompt pair, projects resid_pre at every layer
+    through the unembedding matrix to track token-probability evolution.
+
+    Args:
+        model_name:  HuggingFace model ID.
+        max_pairs:   Limit dataset size (None = all).
+        output_path: Destination for JSON results.
+        fig_dir:     Directory for output figures.
+
+    Returns:
+        Dict with per-item and averaged logit-diff / entropy trajectories.
+    """
     print(f"\nQ1 Extension — Logit Lens Trajectory")
     print(f"  Model:  {model_name}")
 

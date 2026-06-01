@@ -2,7 +2,32 @@
 Aegis-Style Evaluation Layer
 
 Evaluates pattern compositions for correctness, completeness, and safety.
-Implements the evaluation requirements from the directive.
+Produces a numeric score and a structured issue list that drives the final
+DesignResponse returned by the API orchestrator.
+
+Scoring formula:
+    score = max(0.0, 1.0 - sum(severity_weights for each issue))
+
+Severity weights:
+    low      0.05
+    medium   0.15
+    high     0.30
+    critical 0.50
+
+Risk thresholds:
+    CRITICAL  any critical issue
+    HIGH      >= 2 high issues
+    MEDIUM    >= 1 high OR >= 3 medium issues
+    LOW       everything else
+
+Key classes:
+    PatternEvaluator  — main evaluator; call evaluate_pattern() or
+                        evaluate_composition()
+    EvaluationResult  — scored result with issues and LLM suggestions
+    DesignComposition — input structure: nodes, edges, patterns used
+
+Usage:
+    python3 evaluation/evaluator.py   # runs the built-in demo
 """
 
 import sys
@@ -30,7 +55,7 @@ logger = logging.getLogger(__name__)
 
 
 class RiskLevel(Enum):
-    """Risk assessment levels"""
+    """Ordered risk levels assigned to an EvaluationResult by _assess_risk()."""
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"
@@ -38,7 +63,7 @@ class RiskLevel(Enum):
 
 
 class IssueType(Enum):
-    """Types of issues that can be detected"""
+    """Taxonomy of issues that PatternEvaluator can detect."""
     MISSING_COMPONENT = "missing_component"
     CONSTRAINT_VIOLATION = "constraint_violation"
     KNOWN_FAILURE_MODE = "known_failure_mode"
@@ -49,27 +74,29 @@ class IssueType(Enum):
 
 @dataclass
 class Issue:
-    """Represents an issue found during evaluation"""
+    """A single problem found during pattern or composition evaluation."""
     type: IssueType
-    severity: str  # "low", "medium", "high", "critical"
+    severity: str          # "low" | "medium" | "high" | "critical"
     description: str
-    component: Optional[str] = None
-    suggestion: Optional[str] = None
+    component: Optional[str] = None   # pattern id this issue originates from
+    suggestion: Optional[str] = None  # actionable fix hint
 
 
 @dataclass
 class EvaluationResult:
     """
-    Result of evaluating a design.
-    Matches the directive specification.
+    Scored result of evaluating a pattern or composition.
+
+    score is in [0.0, 1.0]; 1.0 means no issues found. risk_level is derived
+    independently from the issue severity distribution (see _assess_risk).
     """
-    score: float  # 0.0 to 1.0
+    score: float                                    # 0.0–1.0
     issues: List[Issue] = field(default_factory=list)
     suggestions: List[str] = field(default_factory=list)
     risk_level: RiskLevel = RiskLevel.LOW
 
     def to_dict(self) -> Dict:
-        """Convert to dictionary for JSON serialization"""
+        """Serialize to a JSON-compatible dict for DesignResponse output."""
         return {
             "score": self.score,
             "issues": [
@@ -90,28 +117,37 @@ class EvaluationResult:
 @dataclass
 class DesignComposition:
     """
-    Represents a composed design from patterns.
-    Matches the directive specification.
+    Input to evaluate_composition() — a composed design built from one or more patterns.
+
+    nodes and edges mirror the CompositionGraph JSON format so the evaluator
+    can be called directly with the GraphComposer output.
     """
-    nodes: List[Dict]  # [{"id": "1", "type": "component", "pattern": "source_pattern"}]
-    edges: List[Dict]  # [{"from": "1", "to": "2"}]
-    justification: str
-    patterns_used: List[Pattern] = field(default_factory=list)
+    nodes: List[Dict]           # [{"id": "...", "type": "component|pattern", ...}]
+    edges: List[Dict]           # [{"from": "node_id", "to": "node_id"}]
+    justification: str          # human-readable rationale for the composition
+    patterns_used: List[Pattern] = field(default_factory=list)  # Pattern objects to check against
 
 
 class PatternEvaluator:
     """
-    Evaluates pattern-based designs for correctness and safety.
+    Aegis-style evaluator for individual patterns and composed designs.
 
-    Implements Aegis-style evaluation as specified in the directive.
+    Two entry points:
+      evaluate_pattern(pattern)         — checks a single pattern for completeness
+      evaluate_composition(composition) — checks a multi-pattern design for
+                                          missing components, constraint coverage,
+                                          failure-mode awareness, and graph validity
+
+    LLM suggestions are attempted first and fall back to deterministic hints
+    if the LLM is unavailable or raises. Severity weights and risk thresholds
+    are fixed at construction time (see module docstring for values).
     """
 
     def __init__(self, use_llm_suggestions: bool = True):
         """
-        Initialize evaluator.
-
         Args:
-            use_llm_suggestions: Use LLM for generating suggestions (default: True)
+            use_llm_suggestions: Attempt LLM-generated improvement suggestions.
+                Falls back to deterministic hints if False or LLM unavailable.
         """
         self.severity_weights = {
             "low": 0.05,
@@ -132,7 +168,20 @@ class PatternEvaluator:
                 logger.warning(f"Failed to initialize LLM client: {e}")
 
     def evaluate_pattern(self, pattern: Pattern) -> EvaluationResult:
-        """Evaluate a single pattern for completeness"""
+        """
+        Evaluate a single pattern for completeness and implementation quality.
+
+        Checks performed:
+          - Schema validity (pattern.validate())
+          - Python implementation contains error handling (try/except)
+          - Constraints and tradeoffs are documented
+
+        Args:
+            pattern: Pattern object from the pattern library.
+
+        Returns:
+            EvaluationResult with score, issues, and suggestions.
+        """
         issues = []
         suggestions = []
 
@@ -182,13 +231,26 @@ class PatternEvaluator:
 
     def evaluate_composition(self, composition: DesignComposition) -> EvaluationResult:
         """
-        Evaluate a composed design made from multiple patterns.
+        Evaluate a multi-pattern composition for structural and semantic correctness.
 
-        Checks for:
-        - Missing components
-        - Constraint violations
-        - Known failure modes
-        - Pattern incompatibility
+        Five checks in order:
+          1. Missing components — are all pattern components represented as nodes?
+          2. Constraint coverage — do the first 3 words of each constraint appear
+             in the justification? (lightweight heuristic; not a proof of satisfaction)
+          3. Failure-mode awareness — is "mitigation" mentioned in the justification?
+             Only one issue raised even if multiple failure modes exist.
+          4. Pattern incompatibility — composing >3 patterns of all-distinct types
+             raises a low-severity complexity warning.
+          5. Graph validity — every edge must reference nodes that exist.
+
+        LLM suggestions are appended after deterministic checks if available.
+
+        Args:
+            composition: DesignComposition with nodes, edges, justification,
+                         and the list of Pattern objects used.
+
+        Returns:
+            EvaluationResult with score, issues list, suggestions, and risk level.
         """
         issues = []
         suggestions = []
@@ -212,7 +274,9 @@ class PatternEvaluator:
         # 2. Check for constraint violations
         for pattern in composition.patterns_used:
             for constraint in pattern.constraints:
-                # Simple heuristic: check if constraint terms appear in justification
+                # Heuristic: first 3 words of the constraint text are assumed to be
+                # the most distinctive — if none appear in the justification, the
+                # constraint is likely unaddressed. Full NLP matching is out of scope.
                 constraint_terms = constraint.lower().split()
                 justification_lower = composition.justification.lower()
 
@@ -250,8 +314,10 @@ class PatternEvaluator:
 
         # 4. Check for pattern incompatibility
         problem_types = [p.problem_type for p in composition.patterns_used]
+        # All-distinct problem types means every pattern solves a fundamentally
+        # different concern — high cross-cutting complexity. Shared types imply
+        # patterns within the same domain, which tends to compose more cleanly.
         if len(set(problem_types)) == len(problem_types):
-            # All different problem types - might be complex
             if len(problem_types) > 3:
                 issues.append(Issue(
                     type=IssueType.PATTERN_INCOMPATIBILITY,
@@ -309,7 +375,7 @@ class PatternEvaluator:
         issues: List[Issue],
         composition: 'DesignComposition'
     ) -> List[str]:
-        """Generate LLM-based improvement suggestions"""
+        """Call the LLM to generate improvement suggestions; return parsed list."""
         # Format issues for prompt
         issues_dicts = [
             {
@@ -342,31 +408,33 @@ class PatternEvaluator:
         return suggestions
 
     def _calculate_score(self, issues: List[Issue]) -> float:
-        """
-        Calculate score based on issues found.
-        Returns value between 0.0 and 1.0
-        """
+        """Return score in [0.0, 1.0]: 1.0 − sum of per-issue severity weights, floored at 0."""
         if not issues:
             return 1.0
 
-        # Deduct points based on severity
         total_deduction = 0.0
         for issue in issues:
+            # Unknown severities default to 0.1 rather than 0 to avoid silently ignoring them
             total_deduction += self.severity_weights.get(issue.severity, 0.1)
 
         score = max(0.0, 1.0 - total_deduction)
         return round(score, 3)
 
     def _assess_risk(self, issues: List[Issue]) -> RiskLevel:
-        """Assess overall risk level based on issues"""
+        """
+        Map issue severity distribution to a RiskLevel.
+
+        Thresholds: CRITICAL = any critical; HIGH = ≥2 high;
+        MEDIUM = ≥1 high or ≥3 medium; LOW = everything else.
+        Assessed independently from score — a single critical issue yields
+        CRITICAL even if the score is still relatively high.
+        """
         if not issues:
             return RiskLevel.LOW
 
-        # Check for critical issues
         if any(issue.severity == "critical" for issue in issues):
             return RiskLevel.CRITICAL
 
-        # Count by severity
         high_count = sum(1 for issue in issues if issue.severity == "high")
         medium_count = sum(1 for issue in issues if issue.severity == "medium")
 

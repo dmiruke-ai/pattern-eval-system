@@ -392,6 +392,7 @@ class CircuitDiscoverer:
 
             # Patch head (zero out)
             def patch_hook(activations, hook):
+                """Zero out attention head `head` across all positions to measure its causal contribution."""
                 activations[:, :, head, :] = 0.0
                 return activations
 

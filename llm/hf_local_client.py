@@ -103,6 +103,7 @@ class HFLocalClient(BaseLLMClient):
     # ------------------------------------------------------------------ #
 
     def is_available(self) -> bool:
+        """Return True if TransformerLens is installed and the model has been loaded."""
         return TRANSFORMER_LENS_AVAILABLE and self._model is not None
 
     def generate(self, prompt: str, **kwargs) -> LLMResponse:
@@ -307,7 +308,9 @@ class HFLocalClient(BaseLLMClient):
 
             for pos in range(max_patch_pos):
                 def make_hook(act, p):
+                    """Return a TransformerLens hook that replaces position p with the clean activation."""
                     def patch_hook(activation: torch.Tensor, hook: Any) -> torch.Tensor:
+                        """Splice clean activation at position p into the corrupted forward pass."""
                         activation = activation.clone()
                         activation[:, p, :] = act[:, p, :]
                         return activation
@@ -358,7 +361,9 @@ class HFLocalClient(BaseLLMClient):
             clean_act = clean_cache[hook_name]  # [1, clean_seq, d_model]
 
             def make_batch_hook(act):
+                """Return a hook that patches position i for batch element i simultaneously."""
                 def batch_patch_hook(activation: torch.Tensor, hook: Any) -> torch.Tensor:
+                    """For each batch element i, replace position i with the clean activation."""
                     # activation: [max_patch_pos, seq_len, d_model]
                     activation = activation.clone()
                     for i in range(max_patch_pos):
@@ -479,18 +484,22 @@ class HFLocalClient(BaseLLMClient):
 
     @property
     def n_layers(self) -> Optional[int]:
+        """Number of transformer blocks in the loaded model, or None if not loaded."""
         return self._model.cfg.n_layers if self._model else None
 
     @property
     def d_model(self) -> Optional[int]:
+        """Residual stream dimension of the loaded model, or None if not loaded."""
         return self._model.cfg.d_model if self._model else None
 
     def to_tokens(self, text: str) -> torch.Tensor:
+        """Tokenize text and return a 1-D token-ID tensor on the model's device."""
         if not self.is_available():
             raise RuntimeError("HFLocalClient: model not loaded")
         return self._model.to_tokens(text)
 
     def to_str_tokens(self, text: str) -> List[str]:
+        """Tokenize text and return a list of string token representations."""
         if not self.is_available():
             raise RuntimeError("HFLocalClient: model not loaded")
         tokens = self._model.to_tokens(text)

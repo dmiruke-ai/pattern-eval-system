@@ -57,6 +57,7 @@ SPLIT_MARKER = "\nProblem:"
 
 
 def load_library() -> List[Dict[str, Any]]:
+    """Load and return the raw pattern list from the JSON library file."""
     return json.load(open(PATTERN_LIBRARY_PATH))["patterns"]
 
 
@@ -77,6 +78,7 @@ def make_problems(p: Dict[str, Any]) -> List[str]:
 
 
 def build_grounded_prompt(p: Dict[str, Any], problem: str) -> str:
+    """Build the full grounded prompt (pattern context + problem suffix)."""
     return (
         f"Pattern: {p['name']}.\n"
         f"Components: {', '.join(p['components'])}.\n"
@@ -132,11 +134,13 @@ def build_pool(library: List[Dict[str, Any]], exclude_id: str, tokenizer) -> np.
 
 
 def count_component_references(completion: str, components: List[str]) -> int:
+    """Count how many component names appear (case-insensitively) in completion."""
     text = completion.lower()
     return sum(1 for c in components if c.lower() in text)
 
 
 def main():
+    """Build the length-matched Q2 dataset with grounded vs. garbled prompts and save JSON."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="EleutherAI/pythia-160m")
     ap.add_argument("--patterns", type=int, default=None,

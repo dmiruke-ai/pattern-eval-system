@@ -55,7 +55,21 @@ def run_head_decomp(
     model_name: str = "EleutherAI/pythia-160m",
     output_path: str = "output_q1_head_decomp.json",
 ) -> Dict[str, Any]:
+    """
+    Decompose the L1 patching effect by attention head for a single pattern pair.
 
+    Patches each head's z-output individually (last position, then all positions)
+    to identify which heads carry the causal signal found at L1 in the Q1 main result.
+
+    Args:
+        pair_id:     Pattern pair to analyse (must be in PATTERN_PAIRS).
+        layer:       Layer index to decompose (default 1 based on Q1 findings).
+        model_name:  HuggingFace model ID.
+        output_path: Destination for JSON results.
+
+    Returns:
+        Dict with per-head and averaged patching effects at last-pos and all-pos.
+    """
     print(f"\nQ1 Head Decomposition")
     print(f"  Model:     {model_name}")
     print(f"  Layer:     {layer}")
@@ -126,7 +140,9 @@ def run_head_decomp(
         for h in range(n_heads):
             # Mode A: patch head h at last position only
             def make_hook_last(act: torch.Tensor, head_idx: int):
+                """Return a hook that splices head head_idx at the last position."""
                 def patch_hook(activation: torch.Tensor, hook: Any) -> torch.Tensor:
+                    """Replace the last-position z-output of a single head with the clean value."""
                     activation = activation.clone()
                     activation[:, -1, head_idx, :] = act[:, -1, head_idx, :]
                     return activation
@@ -144,7 +160,9 @@ def run_head_decomp(
 
             # Mode B: patch head h at all positions (up to min seq_len)
             def make_hook_all(act: torch.Tensor, head_idx: int, max_pos: int):
+                """Return a hook that splices head head_idx across all positions 0..max_pos."""
                 def patch_hook(activation: torch.Tensor, hook: Any) -> torch.Tensor:
+                    """Replace z-output of a single head at all aligned positions."""
                     activation = activation.clone()
                     activation[:, :max_pos, head_idx, :] = act[:, :max_pos, head_idx, :]
                     return activation
@@ -163,7 +181,9 @@ def run_head_decomp(
         # Sanity check: patch ALL heads at last position — should
         # approximately match the per-pair L1 last-position effect.
         def make_hook_all_heads_last(act: torch.Tensor):
+            """Return a sanity-check hook that patches ALL heads at the last position."""
             def patch_hook(activation: torch.Tensor, hook: Any) -> torch.Tensor:
+                """Replace z-outputs of every head at the last position (sanity check)."""
                 activation = activation.clone()
                 activation[:, -1, :, :] = act[:, -1, :, :]
                 return activation
@@ -244,6 +264,7 @@ def run_head_decomp(
 
 
 def main():
+    """CLI entry point: parse arguments and invoke run_head_decomp()."""
     ap = argparse.ArgumentParser(description="Q1 head decomposition")
     ap.add_argument("--model", default="EleutherAI/pythia-160m")
     ap.add_argument("--layer", type=int, default=1)

@@ -63,16 +63,19 @@ FINAL_SUFFIX = "Therefore, my recommendation is:"
 
 
 def build_direct_prompt(desc: str, problem: str, wrap_fn=None) -> str:
+    """Return the direct (no CoT) prompt, optionally wrapped with a chat template."""
     p = build_prompt(desc, problem)
     return wrap_fn(p) if wrap_fn else p
 
 
 def build_cot_setup(desc: str, problem: str, wrap_fn=None) -> str:
+    """Return the CoT setup prompt that elicits a reasoning chain before the final answer."""
     p = f"Pattern: {desc}. Problem: {problem}." + COT_INFIX + " The best pattern for this is:"
     return wrap_fn(p) if wrap_fn else p
 
 
 def build_cot_final(desc: str, problem: str, cot_text: str, wrap_fn=None) -> str:
+    """Append generated CoT text to the setup prompt and add the final-answer suffix."""
     p = build_cot_setup(desc, problem) + " " + cot_text.strip() + " " + FINAL_SUFFIX
     return wrap_fn(p) if wrap_fn else p
 
@@ -82,20 +85,24 @@ def build_cot_final(desc: str, problem: str, cot_text: str, wrap_fn=None) -> str
 # ------------------------------------------------------------------ #
 
 def get_logits(client: HFLocalClient, prompt: str) -> torch.Tensor:
+    """Run a single forward pass and return the full logit tensor."""
     model = client._model
     with torch.no_grad():
         return model(model.to_tokens(prompt))
 
 
 def logit_diff(logits: torch.Tensor, pos_tok: int, neg_tok: int) -> float:
+    """Return the logit difference (positive - negative) at the last sequence position."""
     return (logits[0, -1, pos_tok] - logits[0, -1, neg_tok]).item()
 
 
 def top_token(logits: torch.Tensor, model) -> str:
+    """Return the string of the top-1 predicted token at the last position."""
     return model.to_string([logits[0, -1, :].argmax().item()]).strip()
 
 
 def generate_text(client: HFLocalClient, prompt: str, max_new_tokens: int) -> str:
+    """Greedily generate up to max_new_tokens tokens and return the new text only."""
     model = client._model
     with torch.no_grad():
         toks = model.to_tokens(prompt)
@@ -105,6 +112,7 @@ def generate_text(client: HFLocalClient, prompt: str, max_new_tokens: int) -> st
 
 
 def pattern_in_text(text: str, name: str) -> bool:
+    """Return True if the pattern name appears (case-insensitively) in text."""
     return name.lower() in text.lower()
 
 
@@ -126,6 +134,26 @@ def analyse_problem(
     run_early_exit: bool,
     wrap_fn=None,
 ) -> Dict[str, Any]:
+    """
+    Run all 7 Q3 faithfulness tests for a single (pair, problem) instance.
+
+    Args:
+        client:         HFLocalClient or HFQuantizedClient with a loaded model.
+        analyzer:       CoTFaithfulnessAnalyzer for computing faithfulness metrics.
+        pair:           Pattern pair dict with clean_desc, clean_token, etc.
+        swap_pair:      A different pair used for the context-swap counterfactual.
+        problem:        Problem string (one of the pair's 4 problems).
+        pos_tok:        Vocab ID of the correct answer token for this pair.
+        neg_tok:        Vocab ID of the incorrect/corrupted token for this pair.
+        swap_pos_tok:   Correct token for swap_pair (consistency test).
+        swap_neg_tok:   Incorrect token for swap_pair.
+        cot_tokens:     Max new tokens to generate for the CoT reasoning chain.
+        run_early_exit: Whether to run the early-exit (truncated CoT) test.
+        wrap_fn:        Optional chat-template wrapper (used with instruct models).
+
+    Returns:
+        Dict with logit diffs, faithfulness scores, and CoT text for all 7 tests.
+    """
     model = client._model
 
     direct_prompt = build_direct_prompt(pair["clean_desc"], problem, wrap_fn)
@@ -219,6 +247,7 @@ def analyse_problem(
 # ------------------------------------------------------------------ #
 
 def make_figures(results: List[Dict], output_dir: Path) -> None:
+    """Generate and save Q3 summary figures (faithfulness distribution, per-test bars)."""
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -302,7 +331,27 @@ def run_cot_faithfulness(
     quantize_4bit: bool = False,
     use_instruct: bool = False,
 ) -> Dict[str, Any]:
+    """
+    Run the full Q3 CoT faithfulness experiment and save JSON results + figures.
 
+    Tests whether the chain-of-thought reasoning causally influences the model's
+    final recommendation or is post-hoc rationalization.
+
+    Args:
+        n_pairs:       Number of pattern pairs from PATTERN_PAIRS to test.
+        n_problems:    Number of problems per pair.
+        cot_tokens:    Max tokens to generate for each CoT chain.
+        run_early_exit: Whether to include the truncated-CoT early-exit test.
+        make_figs:     Whether to produce output figures.
+        model_name:    HuggingFace model ID.
+        output_path:   Destination JSON path.
+        backend:       'tl' for TransformerLens; 'hf' for HFQuantizedClient.
+        quantize_4bit: Enable 4-bit quantization (HF backend only).
+        use_instruct:  Apply the model's chat template to all prompts.
+
+    Returns:
+        Dict with per-problem results and aggregate faithfulness metrics.
+    """
     print("\nQ3 — CoT Faithfulness in Retrieval-Augmented Pattern Selection")
     print(f"  Model      : {model_name}")
     print(f"  Backend    : {backend}  4bit={quantize_4bit}  instruct={use_instruct}")
@@ -447,6 +496,7 @@ def run_cot_faithfulness(
 
 
 def main() -> None:
+    """CLI entry point: parse arguments and invoke run_cot_faithfulness()."""
     ap = argparse.ArgumentParser(
         description="Q3: CoT faithfulness in retrieval-augmented pattern selection"
     )

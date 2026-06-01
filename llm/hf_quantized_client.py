@@ -34,9 +34,11 @@ class _TLCompatWrapper:
         )
 
     def to_tokens(self, text: str, prepend_bos: bool = True) -> torch.Tensor:
+        """Tokenize text and return a [1, seq] token-ID tensor on the model's device."""
         return self._tok(text, return_tensors="pt").input_ids.to(self._device)
 
     def __call__(self, toks: torch.Tensor) -> torch.Tensor:
+        """Run a forward pass and return raw logits as Tensor[1, seq, vocab]."""
         with torch.no_grad():
             return self._hf(toks).logits
 
@@ -47,6 +49,7 @@ class _TLCompatWrapper:
         temperature: float = 1e-4,
         verbose: bool = False,
     ) -> torch.Tensor:
+        """Greedily generate up to max_new_tokens tokens appended to toks."""
         with torch.no_grad():
             return self._hf.generate(
                 toks,
@@ -56,6 +59,7 @@ class _TLCompatWrapper:
             )
 
     def to_string(self, token_ids) -> str:
+        """Decode a token-ID tensor or list to a human-readable string."""
         if isinstance(token_ids, torch.Tensor):
             ids = token_ids.squeeze().tolist()
         else:
@@ -116,10 +120,12 @@ class HFQuantizedClient:
         print(f"  Loaded {self.n_layers}L {self.d_model}d on {self._device}")
 
     def get_token_id(self, text: str) -> int:
+        """Return the vocab ID of the first token produced by encoding text."""
         ids = self._tokenizer.encode(text, add_special_tokens=False)
         return int(ids[0])
 
     def apply_chat_template(self, prompt: str) -> str:
+        """Wrap prompt in the model's chat template if use_instruct_template is True."""
         if not self._use_instruct_template:
             return prompt
         messages = [{"role": "user", "content": prompt}]

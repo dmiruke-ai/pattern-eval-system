@@ -83,6 +83,7 @@ def train_and_score_one_layer(
 
 
 def main():
+    """Train linear probes layer-by-layer on Q2 activations and save AUC results."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--activations", default="output_q2_activations.npz")
     ap.add_argument("--meta", default="output_q2_activations_meta.json")

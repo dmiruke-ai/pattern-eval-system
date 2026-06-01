@@ -57,11 +57,13 @@ from experiments.q1_activation_patching import PATTERN_PAIRS, build_prompt
 
 def logit_diff(logits: torch.Tensor, pos_tok: int, neg_tok: int,
                target_idx: int = -1) -> float:
+    """Return the logit difference (positive - negative) at target_idx position."""
     return (logits[0, target_idx, pos_tok] - logits[0, target_idx, neg_tok]).item()
 
 
 def normalised_recovery(patched_ld: float, corrupted_ld: float,
                         clean_ld: float) -> float:
+    """Return the normalised patching recovery: (patched-corrupted)/(clean-corrupted)."""
     denom = clean_ld - corrupted_ld
     if abs(denom) < 1e-8:
         return 0.0
@@ -74,6 +76,7 @@ def patch_last_pos(clean_act: torch.Tensor, target_pos: int):
     with the clean activation, leaving other positions as-is.
     """
     def hook_fn(activation: torch.Tensor, hook: Any) -> torch.Tensor:
+        """Replace target_pos with the clean activation at that position."""
         activation = activation.clone()
         activation[:, target_pos, :] = clean_act[:, target_pos, :].to(activation.device)
         return activation
@@ -86,6 +89,7 @@ def patch_last_pos_head(clean_act: torch.Tensor, target_pos: int, head: int):
     hook_z shape: [batch, seq_len, n_heads, d_head]
     """
     def hook_fn(activation: torch.Tensor, hook: Any) -> torch.Tensor:
+        """Replace the z-output of a single head at target_pos with the clean value."""
         activation = activation.clone()
         activation[:, target_pos, head, :] = clean_act[:, target_pos, head, :].to(activation.device)
         return activation
@@ -201,7 +205,19 @@ def run_path_patch(
     model_name: str = "EleutherAI/pythia-160m",
     output_path: str = "output_q1_path_patch.json",
 ) -> Dict[str, Any]:
+    """
+    Run path-patching to decompose the L{layer}/last-position effect into
+    resid_post, attn_out, mlp_out, and per-head contributions.
 
+    Args:
+        pair_id:     Pattern pair to analyse, or 'all' for all pairs.
+        layer:       Layer index to decompose (default 0).
+        model_name:  HuggingFace model ID.
+        output_path: Destination JSON path.
+
+    Returns:
+        Dict with per-problem component recoveries and aggregate summary.
+    """
     if pair_id == "all":
         target_pairs = PATTERN_PAIRS
     else:
@@ -297,6 +313,7 @@ def run_path_patch(
 
         # Pair-level averages
         def avg(key):
+            """Return the mean component recovery for this key across problems in the current pair."""
             vals = [r["component_recoveries"].get(key, 0) for r in pair_records]
             return round(sum(vals) / len(vals), 4) if vals else 0.0
 
@@ -309,6 +326,7 @@ def run_path_patch(
 
     # Summary across all pairs
     def avg_all(key):
+        """Return the mean component recovery for this key across all pairs and problems."""
         vals = [r["component_recoveries"].get(key, 0) for r in all_results]
         return round(sum(vals) / len(vals), 4) if vals else 0.0
 
@@ -347,6 +365,7 @@ def run_path_patch(
 
 
 def main():
+    """CLI entry point: parse arguments and invoke run_path_patch()."""
     ap = argparse.ArgumentParser(
         description="Q1 path patching: decompose L0/last resid_post into attn+mlp"
     )

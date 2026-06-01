@@ -106,4 +106,5 @@ class OpenAIClient(BaseLLMClient):
                 raise
 
     def is_available(self) -> bool:
+        """Return True if the openai package is installed and OPENAI_API_KEY is set."""
         return OPENAI_AVAILABLE and self.api_key is not None

@@ -19,6 +19,7 @@ import json
 
 
 def main():
+    """Run the pattern-based design workflow example and print results to stdout."""
     print("=" * 70)
     print("PATTERN-BASED DESIGN SYSTEM - Example")
     print("=" * 70)

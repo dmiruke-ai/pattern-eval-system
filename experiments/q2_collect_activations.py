@@ -39,6 +39,7 @@ from llm.base_client import LLMConfig
 
 
 def main():
+    """Collect residual-stream activations for every prompt in the Q2 dataset and save as .npz."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", default="output_q2_dataset.json")
     ap.add_argument("--model", default="EleutherAI/pythia-160m")

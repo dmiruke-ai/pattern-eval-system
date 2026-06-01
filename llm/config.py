@@ -38,7 +38,7 @@ class LLMConfigManager:
         self.config = self._load_config()
 
     def _load_config(self) -> Dict[str, Any]:
-        """Load configuration from YAML file"""
+        """Load configuration from the YAML file, falling back to defaults on error."""
         if not YAML_AVAILABLE:
             logger.warning("pyyaml not available - using default config")
             return self._get_default_config()
@@ -228,7 +228,7 @@ _config_manager = None
 
 
 def get_config_manager() -> LLMConfigManager:
-    """Get global config manager instance"""
+    """Return the process-level singleton LLMConfigManager, creating it on first call."""
     global _config_manager
     if _config_manager is None:
         _config_manager = LLMConfigManager()
@@ -236,10 +236,10 @@ def get_config_manager() -> LLMConfigManager:
 
 
 def get_default_llm_client() -> Optional[BaseLLMClient]:
-    """Get default LLM client"""
+    """Return the default LLM client as configured in llm_config.yaml."""
     return get_config_manager().get_default_client()
 
 
 def get_llm_client_for(integration_point: str) -> Optional[BaseLLMClient]:
-    """Get LLM client for integration point"""
+    """Return the LLM client configured for the named integration point, or None if disabled."""
     return get_config_manager().get_client_for_integration_point(integration_point)

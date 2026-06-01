@@ -30,11 +30,13 @@ import numpy as np
 # ------------------------------------------------------------------ #
 
 def load(path: str) -> dict:
+    """Load a JSON file from path and return the parsed dict."""
     with open(path) as f:
         return json.load(f)
 
 
 def heatmap(data: dict, save_dir: Path | None) -> None:
+    """Render and optionally save the 3-panel patching effect heatmap."""
     effect = np.array(data["avg_patching_effect"])     # [n_layers, seq_len]
     tokens = data.get("ref_tokens", [])
     n_layers, seq_len = effect.shape
@@ -101,6 +103,7 @@ def heatmap(data: dict, save_dir: Path | None) -> None:
 
 
 def per_pair_bars(data: dict, save_dir: Path | None) -> None:
+    """Render and optionally save the per-pair max-effect bar chart."""
     pairs = data["pair_results"]
     labels = [f"{p['clean_name'][:8]}\n{p['problem'][:20]}…" for p in pairs]
     max_effects = [p["max_effect"] for p in pairs]
@@ -120,6 +123,7 @@ def per_pair_bars(data: dict, save_dir: Path | None) -> None:
 
 
 def print_summary(data: dict) -> None:
+    """Print a formatted text summary of Q1 patching results to stdout."""
     print(f"\nQ1 Results summary")
     print(f"  Model:         {data['model']}")
     print(f"  Component:     {data['component']}")
@@ -155,6 +159,7 @@ def _save_or_show(fig, save_dir: Path | None, filename: str) -> None:
 
 
 def main():
+    """Load Q1 JSON results and produce all visualisation figures."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--input", default="output_q1_patching.json")
     ap.add_argument("--save", default="q1_figures",

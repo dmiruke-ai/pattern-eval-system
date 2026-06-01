@@ -131,6 +131,7 @@ def inject_and_measure(
     hook_name = f"blocks.{layer}.hook_resid_pre"
 
     def ld(logits):
+        """Return the logit difference (positive_token - negative_token) at the last position."""
         return float((logits[0, -1, pos_tok] - logits[0, -1, neg_tok]).item())
 
     results = {}
@@ -139,7 +140,9 @@ def inject_and_measure(
         for prompt in prompts:
             tokens = client.to_tokens(prompt)
             def make_hook(a):
+                """Return a hook that adds a*direction to the last-position residual."""
                 def hook(activation, hook):
+                    """Inject a*direction into the last token position of the residual stream."""
                     activation[:, -1, :] += a * w
                     return activation
                 return hook
@@ -158,7 +161,21 @@ def run_steer_decode(
     activations_meta: str = ACTIVATIONS_META,
     probe_layer: int = PROBE_LAYER,
 ) -> Dict[str, Any]:
+    """
+    Measure steerability (probe-direction injection shifts logit diff) and
+    decodability (probe direction projects to interpretable vocabulary tokens).
 
+    Args:
+        model_name:       HuggingFace model ID.
+        output_path:      Destination JSON path.
+        fig_dir:          Directory for output figures.
+        activations_path: Path to the .npz activations file.
+        activations_meta: Path to the activations metadata JSON.
+        probe_layer:      Layer index of the trained probe.
+
+    Returns:
+        Dict with steerability scores and decoded-direction tokens.
+    """
     print(f"\nQ2 Extension — Steerability / Decodability Matrix")
     print(f"  Model:  {model_name}")
 

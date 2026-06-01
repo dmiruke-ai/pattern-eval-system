@@ -130,6 +130,7 @@ PATTERN_PAIRS: List[Dict[str, Any]] = [
 
 
 def build_prompt(desc: str, problem: str) -> str:
+    """Return the standard Q1 prompt string for a pattern description and problem."""
     return f"Pattern: {desc}. Problem: {problem}. Recommendation:"
 
 
@@ -139,7 +140,22 @@ def run_q1(
     max_pairs: int | None = None,
     output_path: str = "output_q1_patching.json",
 ) -> Dict[str, Any]:
+    """
+    Run the Q1 activation-patching experiment and save results to output_path.
 
+    Loads the model, iterates over (clean, corrupted) prompt pairs, runs
+    activation patching at every (layer, position), averages the patching
+    effects across pairs, and writes JSON output.
+
+    Args:
+        model_name:   HuggingFace model ID to load via TransformerLens.
+        component:    Residual stream component to patch (e.g. 'resid_pre').
+        max_pairs:    Truncate the dataset to this many items (None = all).
+        output_path:  Destination file for the JSON results.
+
+    Returns:
+        Dict containing averaged patching effect matrix and summary statistics.
+    """
     print(f"\nQ1 Experiment — activation patching")
     print(f"  Model:     {model_name}")
     print(f"  Component: {component}")
@@ -273,6 +289,7 @@ def run_q1(
 
 
 def main():
+    """CLI entry point: parse arguments and invoke run_q1()."""
     ap = argparse.ArgumentParser(description="Q1: activation patching experiment")
     ap.add_argument("--model", default="EleutherAI/pythia-160m",
                     help="TransformerLens model name (default: pythia-160m)")

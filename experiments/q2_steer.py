@@ -99,6 +99,7 @@ def load_pattern_components() -> Dict[str, List[str]]:
 
 
 def count_component_refs(text: str, components: List[str]) -> int:
+    """Count how many component names appear (case-insensitively) in text."""
     t = text.lower()
     return sum(1 for c in components if c.lower() in t)
 
@@ -140,6 +141,7 @@ def make_steer_hook(direction: torch.Tensor, alpha: float, prompt_len: int):
     applied = [False]
 
     def hook_fn(activation: torch.Tensor, hook: Any) -> torch.Tensor:
+        """Add alpha*direction to the last-token position on the first (prompt) forward pass."""
         if not applied[0] and activation.shape[1] == prompt_len:
             activation = activation.clone()
             activation[:, -1, :] = activation[:, -1, :] + alpha * direction.to(activation.device)
@@ -157,6 +159,7 @@ def generate_steered(
     alpha: float,
     max_new_tokens: int = 40,
 ) -> str:
+    """Generate text with the probe direction injected at the specified layer and strength."""
     model = client._model
     tokens = model.to_tokens(prompt)
     prompt_len = tokens.shape[1]
@@ -181,6 +184,7 @@ def generate_steered(
 
 
 def generate_baseline(client: HFLocalClient, prompt: str, max_new_tokens: int = 40) -> str:
+    """Generate text without any steering intervention."""
     model = client._model
     with torch.no_grad():
         tokens = model.to_tokens(prompt)
@@ -209,7 +213,25 @@ def run_steering(
     acts_path: str = "output_q2_activations_v2.npz",
     dataset_path: str = "output_q2_dataset_v2.json",
 ) -> Dict[str, Any]:
+    """
+    Train a probe, extract its direction, inject it at varying strengths, and
+    measure whether component-reference counts increase (grounded steer) or decrease
+    (garbled steer).
 
+    Args:
+        layer:        Layer at which to apply the steering hook.
+        alphas:       List of steering strengths to test (default [10, 20, 40]).
+        n_per_class:  Number of grounded and garbled examples to evaluate.
+        seed:         Random seed for reproducible sampling.
+        max_new_tokens: Generation budget per prompt.
+        output_path:  Destination JSON path.
+        model_name:   HuggingFace model ID.
+        acts_path:    Path to the .npz activations file.
+        dataset_path: Path to the Q2 dataset JSON.
+
+    Returns:
+        Dict with per-condition steering results and Wilcoxon p-values.
+    """
     if alphas is None:
         alphas = [10.0, 20.0, 40.0]
 
@@ -337,6 +359,7 @@ def run_steering(
 
     # --- 6. Summary statistics ----------------------------------------------
     def summarise(cond: str, alpha: Optional[float]) -> Dict[str, Any]:
+        """Return mean/std/n of component_refs for a condition and alpha (None = baseline)."""
         if alpha is None:
             rows = [r for r in results if r["condition"] == cond and r["is_baseline"]]
         else:
@@ -346,6 +369,7 @@ def run_steering(
                 "std": float(np.std(refs)) if refs else 0.0}
 
     def paired_wilcoxon(cond: str, alpha: float):
+        """Compute paired Wilcoxon signed-rank test between baseline and steered refs."""
         base_rows = {r["example_id"]: r["component_refs"]
                      for r in results if r["condition"] == cond and r["is_baseline"]}
         steer_rows = {r["example_id"]: r["component_refs"]
@@ -408,6 +432,7 @@ def run_steering(
 
 
 def main():
+    """CLI entry point: parse arguments and invoke run_steering()."""
     ap = argparse.ArgumentParser(description="Q2 Sprint 2D: steering vector experiment")
     ap.add_argument("--layer", type=int, default=3,
                     help="Probe + steering layer (default: 3)")

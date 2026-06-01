@@ -119,6 +119,7 @@ PATTERN_PAIRS: List[Dict[str, Any]] = [
 
 
 def build_prompt(desc: str, problem: str) -> str:
+    """Return the standard prompt string for an FFN/attn-decomp experiment item."""
     return f"Pattern: {desc}. Problem: {problem}. Recommendation:"
 
 
@@ -137,6 +138,7 @@ def patch_single_component(
     model = client._model
 
     def ld(logits: torch.Tensor) -> float:
+        """Return logit difference (positive - negative) at the last token position."""
         return float((logits[0, -1, positive_token] - logits[0, -1, negative_token]).item())
 
     with torch.no_grad():
@@ -152,6 +154,7 @@ def patch_single_component(
     clean_act = clean_cache[hook_name]  # [1, seq, d_model]
 
     def patch_hook(activation: torch.Tensor, hook: Any) -> torch.Tensor:
+        """Replace all aligned positions with the clean activation."""
         # patch all positions from clean activation
         min_len = min(activation.shape[1], clean_act.shape[1])
         activation[:, :min_len, :] = clean_act[:, :min_len, :]
@@ -174,7 +177,19 @@ def run_decomp(
     output_path: str = "output_q2_ffn_attn_decomp.json",
     fig_dir: str = "q2_figures",
 ) -> Dict[str, Any]:
+    """
+    Decompose the patching effect at each layer into FFN (mlp_out) vs. attention (attn_out)
+    contributions by patching each component independently.
 
+    Args:
+        model_name:  HuggingFace model ID.
+        max_pairs:   Limit dataset size (None = all).
+        output_path: Destination JSON path.
+        fig_dir:     Directory for output figures.
+
+    Returns:
+        Dict with per-layer FFN/attn patching effects and summary statistics.
+    """
     print(f"\nQ2 Extension — FFN vs Attn Decomposition")
     print(f"  Model:  {model_name}")
 

@@ -43,6 +43,7 @@ import matplotlib.pyplot as plt
 
 
 def _load(path: str) -> Dict[str, Any] | None:
+    """Load a JSON file, returning None if the path does not exist."""
     if not Path(path).exists():
         print(f"  ! missing {path}")
         return None
@@ -50,6 +51,7 @@ def _load(path: str) -> Dict[str, Any] | None:
 
 
 def layer_max_compare(orig_s: Dict, ctrl_s: Dict, orig_b: Dict, ctrl_b: Dict, out: Path) -> None:
+    """Plot and save the layer-max profile comparison across model scales."""
     fig, axes = plt.subplots(1, 2, figsize=(13, 5))
     fig.suptitle(
         "Q1 Sprint 1B — Layer-max profile across scales\n"
@@ -82,9 +84,11 @@ def layer_max_compare(orig_s: Dict, ctrl_s: Dict, orig_b: Dict, ctrl_b: Dict, ou
 
 
 def l0p2_compare(orig_s: Dict, ctrl_s: Dict, orig_b: Dict, ctrl_b: Dict, out: Path) -> None:
+    """Plot and save the L0/P2 effect bar chart comparing original vs. control across scales."""
     # Mean L0/P2 effect for each cell. The original (May 15) JSON does not
     # carry "l0_p2_mean" — derive from the avg_patching_effect matrix.
     def cell(d: Dict) -> float:
+        """Extract the L0/P2 mean patching effect from a results dict."""
         if "l0_p2_mean" in d:
             return float(d["l0_p2_mean"])
         m = np.array(d["avg_patching_effect"])
@@ -126,6 +130,7 @@ def l0p2_compare(orig_s: Dict, ctrl_s: Dict, orig_b: Dict, ctrl_b: Dict, out: Pa
 def head_decomp_compare(
     s_L0: Dict, s_L1: Dict, b_L0: Dict, b_L1: Dict, out: Path
 ) -> None:
+    """Plot and save per-head patching effects at L0 and L1 for both model scales."""
     fig, axes = plt.subplots(2, 2, figsize=(14, 9))
     fig.suptitle(
         "Q1 Sprint 1B — Per-head patching effect (last position) at L0 & L1, both scales\n"
@@ -165,6 +170,7 @@ def head_decomp_compare(
 
 
 def main():
+    """Parse result-file arguments and produce all Q1-B comparison figures."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--small-orig",    default="output_q1_patching.json")
     ap.add_argument("--small-control", default="output_q1_control.json")

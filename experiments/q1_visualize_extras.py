@@ -30,6 +30,7 @@ def _save(fig, save_dir: Path, name: str) -> None:
 
 
 def control_heatmap(orig_path: str, ctrl_path: str, save_dir: Path) -> None:
+    """Render and save the 3-panel control-vs-original patching heatmap."""
     orig = json.load(open(orig_path))
     ctrl = json.load(open(ctrl_path))
 
@@ -122,6 +123,7 @@ def control_heatmap(orig_path: str, ctrl_path: str, save_dir: Path) -> None:
 
 
 def head_decomp_bars(path: str, save_dir: Path) -> None:
+    """Render and save the per-head patching effect bar charts (last-pos and all-pos)."""
     data = json.load(open(path))
     n_heads = data["n_heads"]
     last = np.array(data["head_effects_last_pos_mean"])
@@ -167,6 +169,7 @@ def head_decomp_bars(path: str, save_dir: Path) -> None:
 
 
 def main():
+    """Load Q1 control and head-decomp JSON results and produce all extra figures."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--orig", default="output_q1_patching.json")
     ap.add_argument("--control", default="output_q1_control.json")

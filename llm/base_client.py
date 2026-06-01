@@ -129,6 +129,8 @@ class BaseLLMClient(ABC):
     def _measure_latency(self):
         """Context manager for measuring latency"""
         class LatencyMeasurer:
+            """Context manager that records wall-clock latency in milliseconds."""
+
             def __init__(self):
                 self.start_time = None
                 self.latency_ms = None
