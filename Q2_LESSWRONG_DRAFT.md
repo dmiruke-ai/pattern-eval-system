@@ -177,7 +177,7 @@ Code: `experiments/q2_steerability_decodability.py`. Output: `output_q2_steer_de
 
 ## 8. Limits
 
-- **Garbled ≠ wrong retrieval.** The hardest practical failure mode is "the model retrieved an irrelevant document and failed to notice." Garbled tokens are not a realistic "wrong retrieval" — they're noise. The more important condition is "coherent-but-irrelevant context" and the probe may or may not separate on that.
+- **Garbled ≠ wrong retrieval.** The hardest practical failure mode is "the model retrieved an irrelevant document and failed to notice." We ran the harder test: replacing garbled tokens with a *different* pattern's real context applied to the same problem (21 patterns × 5 problems, pairing `pattern[i]` with `pattern[(i+10)%21]`). The L3 probe drops from AUC=1.00 (garbled) to 0.29 (CBI), rising to a plateau of 0.71 at L7. The L3 feature is a coherence gate, not a relevance gate; a partial relevance signal emerges at L5–L7 but is substantially weaker. This refines rather than invalidates the Q2 claim: the model tracks "context is real text" at L3 and "context partially matches this problem" at L7, but has no clean "retrieved context is correct" feature.
 - **Single final token.** All activations are collected at the last prompt token (`:` before the model generates). Probing mid-prompt positions might reveal a richer picture — in particular, the L1/last-position unattributed peak from Q1 (the Producer-Consumer anomaly) might show up differently in mid-prompt probing.
 - **Pythia-160m only.** The same probe pipeline should run on pythia-410m. The Q1 result was scale-invariant at 410m; it's not clear whether the L3 saturation point would stay at L3 or shift proportionally to depth (~L6 in a 24-layer model).
 - **LR probe only.** Logistic regression at C=1.0. I ran a shuffled-label control but not a layer-blind probe control (testing random *untrained* directions). The gap between real and shuffled is large enough that this is unlikely to matter, but it's a loose end.
@@ -212,7 +212,7 @@ python experiments/q2_steerability_decodability.py
 
 ## 10. What I would do next
 
-**Coherent-but-irrelevant retrieval.** Replace the garbled condition with "context for a different pattern applied to the same problem." Does the probe separate? This directly tests whether the feature is "context is relevant" or "context is grammatically structured."
+**Coherent-but-irrelevant retrieval (done, 2026-05-31).** Replaced the garbled condition with a different pattern's real context applied to the same problem. L3 probe AUC drops from 1.00 (garbled) to 0.29 (CBI); the curve rises to a peak of 0.71 at L7. The L3 direction is a coherence gate; a partial relevance signal exists at L5–L7 but is substantially weaker. Script: `experiments/q2_coherent_irrelevant.py`; output: `output_q2_coherent_irrelevant.json`.
 
 **Layer 1 mechanism.** L1 achieves AUC=0.83 after a single attention pass. Path patching from the last token at L1 would reveal which source positions L1 attends to when it constructs the coherence feature — does it read the pattern-name token (consistent with Q1's L0/P2 finding), or does it aggregate the full context block?
 

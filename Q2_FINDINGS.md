@@ -448,3 +448,57 @@ below logit-lens visibility in both models.
 | `q2_figures/q2_ffn_attn_heatmaps.png`            | Attn vs MLP patching heatmaps |
 | `q2_figures/q2_ffn_attn_l3_decomp.png`           | L3 ECS/PKS decomposition bar chart |
 | `q2_figures/q2_steer_decode_matrix.png`          | 2×2 steerability-decodability matrix |
+| `q2_figures/q2_cbi_auc_vs_layer.png`             | **CBI probe AUC curve (new)** |
+
+---
+
+## Coherent-But-Irrelevant Probe Test (2026-05-31)
+
+**Question**: Does the L3 retrieval-coherence probe (AUC=1.00 on grounded-vs-garbled)
+also separate coherent-but-irrelevant (CBI) context from grounded context?
+
+**Setup**: 21 patterns × 5 problems = 210 examples (105 grounded + 105 CBI).
+CBI condition: a different pattern's real context block applied to the same problem.
+Pairing: `pattern[i]` ↔ `pattern[(i+10)%21]` (maximises index separation).
+No generation — activations only (resid_pre at last prompt token).
+
+**Results**:
+
+| Layer | CBI AUC | Garbled baseline |
+|-------|---------|-----------------|
+| L0    | 0.500   | 0.500           |
+| L1    | 0.166   | 0.829           |
+| L2    | 0.252   | 0.969           |
+| L3    | 0.290   | **1.000**       |
+| L4    | 0.388   | 1.000           |
+| L5    | 0.633   | 1.000           |
+| L6    | 0.642   | 1.000           |
+| **L7**| **0.712** | 1.000         |
+| L8    | 0.673   | 1.000           |
+| L9    | 0.644   | 1.000           |
+| L10   | 0.642   | 1.000           |
+| L11   | 0.610   | 1.000           |
+
+Shuffled-label control max: 0.576 (at L2). CBI AUC at peak (L7=0.712) is 0.136
+above the shuffled ceiling.
+
+**Interpretation**: PARTIAL-RELEVANCE — the probe partially separates CBI from
+grounded, but with large degradation relative to the garbled baseline (0.712 vs 1.00).
+
+Two distinct effects are visible:
+- **L1-L3** (garbled: rises to 1.00; CBI: near chance 0.17-0.29): the early feature
+  detects *structural coherence* — it fires on real pattern text vs random tokens, but
+  cannot distinguish correct from wrong-but-coherent context.
+- **L5-L7** (CBI: rises to 0.71): a deeper, weaker feature partially encodes *relevance*
+  — the model develops some ability to distinguish whether the context matches the problem.
+
+The L3 direction from the garbled probe is a coherence signal, not a relevance signal.
+Relevance information, to the extent it exists, lives at L5-L7 and is substantially
+weaker.
+
+**Implication for Q2**: The grounding feature at L3 is best described as a
+"context-is-coherent" gate rather than a "context-is-relevant" gate. The
+garbled-vs-grounded probe measures whether real text is present, not whether it matches.
+This refines (rather than invalidates) the Q2 claim: the model has a grounding
+*prerequisite* signal at L3, and a partial relevance signal at L7 — but neither
+is a clean "retrieved context matches this problem" feature.
