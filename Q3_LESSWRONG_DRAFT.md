@@ -1,6 +1,6 @@
 <!-- POSTING NOTE (2026-05-27)
 STATUS: POSTING-READY
-GitHub URL: https://github.com/mirdattamir/pattern-eval-system
+GitHub URL: https://github.com/dmiruke-ai/pattern-eval-system
 Third post in the series. Should be posted after Q1 and Q2.
 To post: copy from the H1 title below through end of file. No edits needed.
 -->
@@ -197,7 +197,7 @@ The picture that fits all three: **L0/P2 commits the model to a categorical answ
 ## 8. Reproducibility
 
 ```bash
-git clone https://github.com/mirdattamir/pattern-eval-system
+git clone https://github.com/dmiruke-ai/pattern-eval-system
 cd pattern-eval-system
 source .venv_gpu/bin/activate  # or .venv/bin/activate
 # Full experiment (4 pairs × 4 problems, ~25s with GPU)
@@ -224,7 +224,7 @@ The CoTFaithfulnessAnalyzer lives at `interpretability/cot_faithfulness.py` and 
 
 ---
 
-*Code: [github.com/mirdattamir/pattern-eval-system](https://github.com/mirdattamir/pattern-eval-system). Output: `output_q3_cot_faithfulness.json`. Figures: `q3_figures/`. This is the third post in a mech-interp sprint series. Q1 post [here](PLACEHOLDER_Q1_LW_URL), Q2 post [here](PLACEHOLDER_Q2_LW_URL).*
+*Code: [github.com/mirdattamir/pattern-eval-system](https://github.com/dmiruke-ai/pattern-eval-system). Output: `output_q3_cot_faithfulness.json`. Figures: `q3_figures/`. This is the third post in a mech-interp sprint series. Q1 post [here](PLACEHOLDER_Q1_LW_URL), Q2 post [here](PLACEHOLDER_Q2_LW_URL).*
 
 ---
 

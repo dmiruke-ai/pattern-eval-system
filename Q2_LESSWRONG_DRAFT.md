@@ -1,6 +1,6 @@
 <!-- POSTING NOTE (2026-05-27)
 STATUS: POSTING-READY
-GitHub URL: https://github.com/mirdattamir/pattern-eval-system (verified)
+GitHub URL: https://github.com/dmiruke-ai/pattern-eval-system (verified)
 Companion post to Q1 LW draft (Q1_LESSWRONG_DRAFT.md). Should be posted after Q1.
 Sprint 2E-3 (steerability-decodability) incorporated as §7. All sections consistent with master.
 To post: copy from the H1 title below through end of file. No edits needed.
@@ -21,7 +21,7 @@ To post: copy from the H1 title below through end of file. No edits needed.
 
 ## 1. The question
 
-The Q1 experiment (see [companion post](https://github.com/mirdattamir/pattern-eval-system/blob/master/Q1_LESSWRONG_DRAFT.md)) localised *where* retrieved context enters the residual stream: L0/P2, the pattern-name token embedding, with a content/position split of ~50/50. But that's a *causal* question about a specific patching manipulation.
+The Q1 experiment (see [companion post](https://github.com/dmiruke-ai/pattern-eval-system/blob/master/Q1_LESSWRONG_DRAFT.md)) localised *where* retrieved context enters the residual stream: L0/P2, the pattern-name token embedding, with a content/position split of ~50/50. But that's a *causal* question about a specific patching manipulation.
 
 A different question: **can you read "is retrieved context present in this prompt?" from the residual stream at a single layer?** If yes, which layer first encodes it, and is the feature causally active downstream?
 
@@ -186,7 +186,7 @@ Code: `experiments/q2_steerability_decodability.py`. Output: `output_q2_steer_de
 
 ## 9. Reproducibility
 
-All code and data are in [pattern-eval-system](https://github.com/mirdattamir/pattern-eval-system) (`master`).
+All code and data are in [pattern-eval-system](https://github.com/dmiruke-ai/pattern-eval-system) (`master`).
 
 | Script | What it does | Runtime (CPU) |
 |--------|-------------|---------------|
@@ -216,6 +216,6 @@ python experiments/q2_steerability_decodability.py
 
 **Layer 1 mechanism.** L1 achieves AUC=0.83 after a single attention pass. Path patching from the last token at L1 would reveal which source positions L1 attends to when it constructs the coherence feature — does it read the pattern-name token (consistent with Q1's L0/P2 finding), or does it aggregate the full context block?
 
-**Q3: CoT faithfulness.** If the model generates chain-of-thought reasoning about pattern selection that is inconsistent with what the L0 embedding and L3 coherence feature would predict, that's a faithfulness failure. I'm planning an early-exit test and a patching-during-CoT experiment — see the [research plan](https://github.com/mirdattamir/pattern-eval-system/blob/master/RESEARCH_PLAN_2026.md).
+**Q3: CoT faithfulness.** If the model generates chain-of-thought reasoning about pattern selection that is inconsistent with what the L0 embedding and L3 coherence feature would predict, that's a faithfulness failure. I'm planning an early-exit test and a patching-during-CoT experiment — see the [research plan](https://github.com/dmiruke-ai/pattern-eval-system/blob/master/RESEARCH_PLAN_2026.md).
 
 Questions and sceptical readings very welcome — especially on whether the garbled→grounded null is really "floor effect + necessary-but-not-sufficient" or whether there's a third explanation I'm missing.

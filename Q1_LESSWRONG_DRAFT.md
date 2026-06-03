@@ -1,6 +1,6 @@
 <!-- POSTING NOTE (2026-05-26)
 STATUS: POSTING-READY
-GitHub URL verified: https://github.com/mirdattamir/pattern-eval-system (confirmed via `git remote -v`)
+GitHub URL verified: https://github.com/dmiruke-ai/pattern-eval-system (confirmed via `git remote -v`)
 All section references, figure paths, and script names are consistent with master branch.
 Q2 forward-reference in §10 ("now done through Sprint 2A.5...") is accurate as of 2026-05-26.
 To post: copy from the H1 title below through end of file. No edits needed.
@@ -201,7 +201,7 @@ Less catchy than the original "L0/P2 is everything" version, but truer.
 
 ## 9. Reproducibility
 
-All code, configs, and data are in [pattern-eval-system](https://github.com/mirdattamir/pattern-eval-system) on the `master` branch.
+All code, configs, and data are in [pattern-eval-system](https://github.com/dmiruke-ai/pattern-eval-system) on the `master` branch.
 
 | Script | Sprint | Runtime (CPU) |
 |---|---|---|
