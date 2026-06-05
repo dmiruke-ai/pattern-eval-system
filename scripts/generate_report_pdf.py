@@ -71,7 +71,7 @@ def footer(fig, page_num, total):
     """Add page-number and repo URL footer text to the bottom of fig."""
     fig.text(0.5,  0.01, f"Pattern-Based Interpretability Research  ·  page {page_num}/{total}",
              ha="center", fontsize=8, color=C_GREY)
-    fig.text(0.02, 0.01, "github.com/mirdattamir/pattern-eval-system",
+    fig.text(0.02, 0.01, "github.com/dmiruke-ai/pattern-eval-system",
              ha="left",   fontsize=7, color=C_GREY)
 
 
@@ -112,8 +112,8 @@ def text_box(fig, rect, lines, fontsize=9, leading=0.022):
                            color=C_ACCENT, lw=0.5, transform=fig.transFigure))
             y -= lsp * 0.5
             continue
-        # word-wrap
-        wrap_w = int(w / (fs * 0.006))
+        # word-wrap — w is a figure fraction; scale by FIG_W to get inches
+        wrap_w = int((w * FIG_W) / (fs * 0.013))
         for line in textwrap.wrap(text, wrap_w) if text.strip() else [""]:
             fig.text(x0 + indent, y, line,
                      ha="left", va="top", fontsize=fs,
@@ -185,7 +185,7 @@ def page_title(pdf):
              "Damir  ·  dmiruke@gmail.com",
              ha="center", fontsize=10, color=C_GREY)
     fig.text(0.5, 0.15,
-             "github.com/mirdattamir/pattern-eval-system  ·  "
+             "github.com/dmiruke-ai/pattern-eval-system  ·  "
              "huggingface.co/spaces/dmir/pattern-eval-system",
              ha="center", fontsize=8, color=C_GREY)
 
