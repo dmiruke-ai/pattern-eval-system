@@ -1,0 +1,70 @@
+<svg viewBox="0 0 920 660" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect width="920" height="660" fill="#fbfbfd"/>
+  <text x="460" y="38" text-anchor="middle" font-size="23" font-weight="700" fill="#1a1a2e">Experiment 3 — Does the model's reasoning drive its answer?</text>
+  <text x="460" y="62" text-anchor="middle" font-size="14" fill="#5a5a6e">Make it "think step by step," then test whether that text changes the answer (Lanham battery)</text>
+
+  <!-- the reasoning it produces -->
+  <rect x="50" y="86" width="380" height="170" rx="10" fill="#1e1e2e"/>
+  <text x="68" y="110" font-size="12" fill="#8a8aa0" font-family="monospace">Problem: cascade failures in distributed systems</text>
+  <text x="68" y="130" font-size="12" fill="#f4724f" font-family="monospace">CoT: [1] [1] [1] [1] [1] [1] [1] [1] …</text>
+  <text x="68" y="158" font-size="12" fill="#8a8aa0" font-family="monospace">Problem: protecting from downstream timeouts</text>
+  <text x="68" y="178" font-size="12" fill="#f4724f" font-family="monospace">CoT: Step 1:  Step 2:  Step 3:  (empty)</text>
+  <text x="68" y="206" font-size="12" fill="#8a8aa0" font-family="monospace">Problem: isolating a flaky third-party API</text>
+  <text x="68" y="226" font-size="12" fill="#f4724f" font-family="monospace">CoT: import re / import sys / import re.i18n</text>
+  <text x="240" y="248" text-anchor="middle" font-size="11.5" fill="#aaa" font-style="italic">Generated "reasoning" is gibberish — zero task info</text>
+
+  <!-- faithfulness test results -->
+  <text x="660" y="106" text-anchor="middle" font-size="14" font-weight="700" fill="#1a1a2e">…and it doesn't matter</text>
+  <g font-size="12" fill="#333">
+    <text x="460" y="134">CoT ever flips the answer</text>
+    <rect x="700" y="123" width="60" height="16" rx="3" fill="#c62828"/><text x="775" y="136" font-size="12" font-weight="700" fill="#c62828">never (100% agree)</text>
+    <text x="460" y="162">CoT names the right pattern</text>
+    <rect x="700" y="151" width="7" height="16" rx="3" fill="#43a047"/><text x="715" y="164" font-size="12" font-weight="700" fill="#2e7d32">6.25%</text>
+    <text x="460" y="190">Early-exit agreement</text>
+    <rect x="700" y="179" width="113" height="16" rx="3" fill="#7986cb"/><text x="700" y="164"/><text x="818" y="192" font-size="12" font-weight="700" fill="#3949ab" text-anchor="start">93.75%</text>
+    <text x="460" y="218">More reasoning → better answer?</text>
+    <rect x="700" y="207" width="60" height="16" rx="3" fill="#9e9e9e"/><text x="775" y="220" font-size="12" font-weight="700" fill="#777">flat</text>
+    <text x="460" y="246">Real CoT beats "…" filler?</text>
+    <rect x="700" y="235" width="68" height="16" rx="3" fill="#bdbdbd"/><text x="773" y="248" font-size="12" font-weight="700" fill="#777">56% (coin-flip)</text>
+  </g>
+
+  <!-- the nuance -->
+  <rect x="50" y="280" width="820" height="58" rx="10" fill="#fff3e0" stroke="#fb8c00"/>
+  <text x="70" y="304" font-size="13" font-weight="700" fill="#e65100">The one real signal:</text>
+  <text x="70" y="324" font-size="12.5" fill="#7a4a10">Injecting a fake constraint shifted the logit 100% of the time — the model DOES read the context for *confidence*. But it never changed *which* answer won. The decision was already locked at layer 0.</text>
+
+  <!-- unified picture -->
+  <text x="460" y="378" text-anchor="middle" font-size="18" font-weight="700" fill="#1a1a2e">The unified picture</text>
+
+  <!-- timeline -->
+  <line x1="90" y1="500" x2="830" y2="500" stroke="#c4c9de" stroke-width="3"/>
+  <!-- stage 1 -->
+  <circle cx="180" cy="500" r="14" fill="#d32f2f"/><text x="180" y="505" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">L0</text>
+  <rect x="90" y="410" width="180" height="72" rx="8" fill="#fdecea" stroke="#d32f2f"/>
+  <text x="180" y="432" text-anchor="middle" font-size="13" font-weight="700" fill="#c62828">Decision committed</text>
+  <text x="180" y="452" text-anchor="middle" font-size="11.5" fill="#7a3030">on the first word of the</text>
+  <text x="180" y="468" text-anchor="middle" font-size="11.5" fill="#7a3030">name, in the L0 MLP</text>
+  <!-- stage 2 -->
+  <circle cx="460" cy="500" r="14" fill="#3949ab"/><text x="460" y="505" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">L3</text>
+  <rect x="360" y="410" width="200" height="72" rx="8" fill="#e8eaf2" stroke="#3949ab"/>
+  <text x="460" y="432" text-anchor="middle" font-size="13" font-weight="700" fill="#3949ab">Coherence gate added</text>
+  <text x="460" y="452" text-anchor="middle" font-size="11.5" fill="#2a2a5a">encodes "context is real" —</text>
+  <text x="460" y="468" text-anchor="middle" font-size="11.5" fill="#2a2a5a">modulates confidence only</text>
+  <!-- stage 3 -->
+  <circle cx="740" cy="500" r="14" fill="#9e9e9e"/><text x="740" y="504" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">CoT</text>
+  <rect x="640" y="410" width="200" height="72" rx="8" fill="#f4f4f4" stroke="#9e9e9e"/>
+  <text x="740" y="432" text-anchor="middle" font-size="13" font-weight="700" fill="#616161">Reasoning written after</text>
+  <text x="740" y="452" text-anchor="middle" font-size="11.5" fill="#555">post-hoc story, no causal</text>
+  <text x="740" y="468" text-anchor="middle" font-size="11.5" fill="#555">path back to the decision</text>
+
+  <text x="180" y="528" text-anchor="middle" font-size="11" fill="#999">embedding time</text>
+  <text x="460" y="528" text-anchor="middle" font-size="11" fill="#999">mid-stream</text>
+  <text x="740" y="528" text-anchor="middle" font-size="11" fill="#999">generation</text>
+
+  <!-- safety takeaways -->
+  <rect x="50" y="552" width="820" height="86" rx="10" fill="#e3f2e8" stroke="#43a047"/>
+  <text x="70" y="576" font-size="13" font-weight="700" fill="#2e7d32">Why it matters for AI safety</text>
+  <text x="70" y="598" font-size="12" fill="#33623a">• The layer-3 grounding direction is a candidate real-time hallucination monitor — readable before the model speaks.</text>
+  <text x="70" y="616" font-size="12" fill="#33623a">• Don't trust chain-of-thought as an explanation: in these small models it has no causal link to the actual decision.</text>
+  <text x="70" y="634" font-size="12" fill="#33623a">• The embedding layer can be the mechanism — not just mid-layer circuits — for RAG-style "match the name" tasks.</text>
+</svg>

@@ -1,0 +1,64 @@
+<svg viewBox="0 0 920 640" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect width="920" height="640" fill="#fbfbfd"/>
+  <text x="460" y="36" text-anchor="middle" font-size="22" font-weight="700" fill="#1a1a2e">Target repo layout — clean, runnable, self-documenting</text>
+  <text x="460" y="60" text-anchor="middle" font-size="13" fill="#5a5a6e">What "packaged" looks like: one job per file, results checked in, every run reproducible</text>
+
+  <!-- file tree panel -->
+  <rect x="50" y="86" width="380" height="500" rx="10" fill="#1e1e2e"/>
+  <text x="70" y="114" font-size="13" font-weight="700" fill="#fff" font-family="monospace">interpretability-grounding/</text>
+  <g font-size="12.5" font-family="monospace">
+    <text x="86" y="142" fill="#7ee787">├─ README.md</text><text x="300" y="142" fill="#5a5a6e">← the hook</text>
+    <text x="86" y="166" fill="#7ee787">├─ requirements.txt</text>
+    <text x="86" y="190" fill="#cdd9e5">├─ exp1_patching.py</text>
+    <text x="86" y="214" fill="#cdd9e5">├─ exp2_probe.py</text>
+    <text x="86" y="238" fill="#cdd9e5">├─ exp3_cot.py</text>
+    <text x="86" y="262" fill="#79c0ff">├─ lib/</text>
+    <text x="104" y="284" fill="#8b949e">│   ├─ model_loader.py</text>
+    <text x="104" y="306" fill="#8b949e">│   ├─ patching.py</text>
+    <text x="104" y="328" fill="#8b949e">│   └─ seeds.py</text><text x="300" y="328" fill="#5a5a6e">← seed=42</text>
+    <text x="86" y="352" fill="#79c0ff">├─ results/</text>
+    <text x="104" y="374" fill="#f4724f">│   ├─ exp1_heatmap.png</text>
+    <text x="104" y="396" fill="#f4724f">│   ├─ exp2_auc.json</text>
+    <text x="104" y="418" fill="#f4724f">│   └─ exp3_agreement.json</text>
+    <text x="86" y="442" fill="#79c0ff">├─ figures/</text>
+    <text x="104" y="464" fill="#ffd54f">│   ├─ diagram1_locus.svg</text>
+    <text x="104" y="486" fill="#ffd54f">│   ├─ diagram2_probe.svg</text>
+    <text x="104" y="508" fill="#ffd54f">│   └─ diagram3_unified.svg</text>
+    <text x="86" y="532" fill="#cdd9e5">├─ NOTES.md</text><text x="300" y="532" fill="#5a5a6e">← open Qs</text>
+    <text x="86" y="556" fill="#cdd9e5">└─ LICENSE</text>
+  </g>
+
+  <!-- principles panel -->
+  <text x="470" y="112" font-size="15" font-weight="700" fill="#1a1a2e">Why this shape wins</text>
+
+  <rect x="470" y="124" width="400" height="88" rx="8" fill="#fff" stroke="#43a047" stroke-width="1.5"/>
+  <text x="486" y="146" font-size="13" font-weight="700" fill="#2e7d32">One file = one experiment = one claim</text>
+  <text x="486" y="167" font-size="11.5" fill="#444">A reviewer maps each finding to exactly one script.</text>
+  <text x="486" y="185" font-size="11.5" fill="#444">No 2000-line notebook to excavate. Each script prints</text>
+  <text x="486" y="202" font-size="11.5" fill="#444">its headline number on exit.</text>
+
+  <rect x="470" y="224" width="400" height="88" rx="8" fill="#fff" stroke="#3949ab" stroke-width="1.5"/>
+  <text x="486" y="246" font-size="13" font-weight="700" fill="#3949ab">Results checked into the repo</text>
+  <text x="486" y="267" font-size="11.5" fill="#444">results/ holds the actual numbers + the heatmap.</text>
+  <text x="486" y="285" font-size="11.5" fill="#444">Reviewer sees outputs without running anything —</text>
+  <text x="486" y="302" font-size="11.5" fill="#444">then can re-run to confirm they match.</text>
+
+  <rect x="470" y="324" width="400" height="88" rx="8" fill="#fff" stroke="#fb8c00" stroke-width="1.5"/>
+  <text x="486" y="346" font-size="13" font-weight="700" fill="#e65100">Determinism is centralized</text>
+  <text x="486" y="367" font-size="11.5" fill="#444">lib/seeds.py sets torch/numpy/python seeds in one</text>
+  <text x="486" y="385" font-size="11.5" fill="#444">place, imported everywhere. "Clone → same numbers"</text>
+  <text x="486" y="402" font-size="11.5" fill="#444">is the single most credibility-building property.</text>
+
+  <rect x="470" y="424" width="400" height="88" rx="8" fill="#fff" stroke="#9c27b0" stroke-width="1.5"/>
+  <text x="486" y="446" font-size="13" font-weight="700" fill="#7b1fa2">NOTES.md = your research taste</text>
+  <text x="486" y="467" font-size="11.5" fill="#444">Open questions, failed approaches, the L1 Producer-</text>
+  <text x="486" y="485" font-size="11.5" fill="#444">Consumer anomaly. Shows you know what you don't</text>
+  <text x="486" y="502" font-size="11.5" fill="#444">know — exactly what mentors screen for.</text>
+
+  <!-- bottom rule -->
+  <rect x="470" y="528" width="400" height="58" rx="8" fill="#eef0f6"/>
+  <text x="670" y="552" text-anchor="middle" font-size="12.5" font-weight="700" fill="#3949ab">Rule for the laptop session:</text>
+  <text x="670" y="572" text-anchor="middle" font-size="12" fill="#444">restructure &amp; document existing code — do NOT add experiments.</text>
+
+  <text x="240" y="612" text-anchor="middle" font-size="11.5" fill="#888" font-style="italic">If a file doesn't map to a checked-in result or a stated open question, it shouldn't be in the submitted repo.</text>
+</svg>

@@ -68,7 +68,7 @@ Three things that give me confidence this is real:
 
 **Shuffled control at chance throughout.** If there were any accidental linear leak in the residual stream, the shuffled labels would exploit it. They don't.
 
-*Figure: `q2_figures/q2_auc_vs_layer_v2.png`*
+![Probe AUC by layer (left): chance at L0, 0.83 at L1, 1.00 from L3. Causal validation (right): erasing the L3 direction degrades grounded output (p=0.010, dose-response); injecting into scrambled prompts has no effect.](figures/diagram2_q2_probing.png)
 
 ---
 
@@ -186,6 +186,8 @@ python experiments/q2_steerability_decodability.py
 ```
 
 Raw outputs: `output_q2_dataset_v2.json`, `output_q2_probe_results_v2.json`, `output_q2_steering.json`, `output_q2_steer_decode.json`. Activation arrays (~6.6 MB NPZ) are gitignored but regenerate from the dataset script.
+
+![What a reviewer should see in 2 minutes: hook → 3 findings → reproduce. Target README layout for the series.](figures/demo_A_readme_target.png)
 
 ---
 

@@ -1,0 +1,47 @@
+<svg viewBox="0 0 920 720" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect width="920" height="720" fill="#fbfbfd"/>
+  <text x="460" y="36" text-anchor="middle" font-size="22" font-weight="700" fill="#1a1a2e">Target README — what a reviewer should see in 2 minutes</text>
+  <text x="460" y="60" text-anchor="middle" font-size="13" fill="#5a5a6e">Demonstrative layout for the laptop session to build toward (package, don't expand)</text>
+
+  <!-- browser frame -->
+  <rect x="60" y="84" width="800" height="612" rx="10" fill="#fff" stroke="#d4d7e2" stroke-width="1.5"/>
+  <rect x="60" y="84" width="800" height="34" rx="10" fill="#eef0f6"/>
+  <circle cx="82" cy="101" r="5" fill="#ff5f57"/><circle cx="100" cy="101" r="5" fill="#febc2e"/><circle cx="118" cy="101" r="5" fill="#28c840"/>
+  <text x="150" y="105" font-size="11" fill="#888" font-family="monospace">github.com/datta/interpretability-grounding</text>
+
+  <!-- title block -->
+  <text x="90" y="150" font-size="19" font-weight="700" fill="#1a1a2e"># Grounding &amp; Hallucination Signals in Small Transformers</text>
+  <text x="90" y="174" font-size="13" fill="#555">One-line: where retrieved context lands, whether "groundedness" is readable,</text>
+  <text x="90" y="192" font-size="13" fill="#555">and whether chain-of-thought is causal — in Pythia-160m/410m via TransformerLens.</text>
+
+  <!-- THE HOOK box -->
+  <rect x="90" y="208" width="740" height="74" rx="8" fill="#e3f2e8" stroke="#43a047" stroke-width="1.5"/>
+  <text x="106" y="230" font-size="13" font-weight="700" fill="#2e7d32">★ Safety hook (lead with this)</text>
+  <text x="106" y="251" font-size="12.5" fill="#33623a">A linear probe at layer 3 cleanly separates real vs. scrambled context (AUC ≈ 1.0)</text>
+  <text x="106" y="269" font-size="12.5" fill="#33623a">→ candidate real-time hallucination monitor, readable before the model emits a token.</text>
+
+  <!-- three findings -->
+  <text x="90" y="312" font-size="15" font-weight="700" fill="#1a1a2e">## Three findings</text>
+  <g>
+    <rect x="90" y="324" width="740" height="40" rx="6" fill="#fdecea" stroke="#e57373"/>
+    <text x="106" y="349" font-size="12.5" fill="#7a3030"><tspan font-weight="700">1. Locus.</tspan> Retrieved context resolves in the L0 MLP at the name token (patch effect 0.90, decays to 0.03).</text>
+    <rect x="90" y="370" width="740" height="40" rx="6" fill="#e8eaf2" stroke="#7986cb"/>
+    <text x="106" y="395" font-size="12.5" fill="#2a2a5a"><tspan font-weight="700">2. Readable + causal gate.</tspan> L3 grounding direction: erasable (p=0.010), not injectable — a gate, not content.</text>
+    <rect x="90" y="416" width="740" height="40" rx="6" fill="#f4f4f4" stroke="#bdbdbd"/>
+    <text x="106" y="441" font-size="12.5" fill="#555"><tspan font-weight="700">3. CoT unfaithful.</tspan> Chain-of-thought never flips the answer; decision is locked at L0.</text>
+  </g>
+
+  <!-- reproduce -->
+  <text x="90" y="492" font-size="15" font-weight="700" fill="#1a1a2e">## Reproduce (the trust signal)</text>
+  <rect x="90" y="504" width="740" height="96" rx="8" fill="#1e1e2e"/>
+  <text x="108" y="528" font-size="12" fill="#8a8aa0" font-family="monospace">$ pip install -r requirements.txt   # TransformerLens, torch</text>
+  <text x="108" y="550" font-size="12" fill="#7ee787" font-family="monospace">$ python exp1_patching.py   --seed 42   # → peak 0.901 @ L0/pos2</text>
+  <text x="108" y="572" font-size="12" fill="#7ee787" font-family="monospace">$ python exp2_probe.py      --seed 42   # → AUC 1.00 @ L3</text>
+  <text x="108" y="594" font-size="12" fill="#7ee787" font-family="monospace">$ python exp3_cot.py        --seed 42   # → 100% answer agreement</text>
+
+  <!-- footer hint -->
+  <rect x="90" y="616" width="740" height="60" rx="8" fill="#fff3e0" stroke="#fb8c00"/>
+  <text x="106" y="638" font-size="12.5" font-weight="700" fill="#e65100">Reviewer's takeaway path:</text>
+  <text x="106" y="658" font-size="12" fill="#7a4a10">title → safety hook → 3 findings → "I can clone and get these exact numbers." Everything else (methods,</text>
+  <text x="106" y="673" font-size="12" fill="#7a4a10">limitations, open questions) lives below the fold. Diagrams sit inline next to each finding.</text>
+</svg>

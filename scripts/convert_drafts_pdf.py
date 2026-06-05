@@ -13,7 +13,11 @@ Output:
 
 import re
 import sys
+from io import BytesIO
 from pathlib import Path
+
+import cairosvg
+from PIL import Image as PILImage
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT, TA_CENTER, TA_JUSTIFY
@@ -23,7 +27,7 @@ from reportlab.lib.units import mm, cm
 from reportlab.platypus import (
     BaseDocTemplate, Frame, PageTemplate, Paragraph, Spacer,
     HRFlowable, Table, TableStyle, Preformatted, KeepTogether,
-    PageBreak,
+    PageBreak, Image as RLImage,
 )
 from reportlab.platypus.tableofcontents import TableOfContents
 from reportlab.lib.colors import HexColor
@@ -133,6 +137,17 @@ def parse_table(lines):
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         rows.append(cells)
     return rows
+
+
+def svg_to_image_flowable(svg_path, available_width):
+    """Convert an SVG file to a reportlab Image flowable scaled to available_width."""
+    png_bytes = cairosvg.svg2png(url=str(svg_path), scale=2)
+    buf = BytesIO(png_bytes)
+    pil = PILImage.open(buf)
+    w_px, h_px = pil.size
+    aspect = h_px / w_px
+    buf.seek(0)
+    return RLImage(buf, width=available_width, height=available_width * aspect)
 
 
 def build_table_flowable(rows, styles):
@@ -285,6 +300,28 @@ def md_to_flowables(md_text, styles):
             flowables.append(Spacer(1, 4))
             continue
 
+        # SVG image: ![alt text](path.svg)
+        m_img = re.match(r"^!\[([^\]]*)\]\(([^)]+\.(svg|png))\)$", line.strip())
+        if m_img:
+            alt_text, img_rel = m_img.group(1), m_img.group(2)
+            img_path = ROOT / img_rel
+            # prefer the SVG sibling for best PDF quality
+            svg_sibling = img_path.with_suffix(".svg")
+            render_path = svg_sibling if svg_sibling.exists() else img_path
+            avail_w = W - 4 * cm
+            try:
+                img_flow = svg_to_image_flowable(render_path, avail_w)
+                flowables.append(Spacer(1, 10))
+                flowables.append(img_flow)
+                if alt_text.strip():
+                    flowables.append(Paragraph(inline(alt_text), styles["caption"]))
+                flowables.append(Spacer(1, 10))
+            except Exception as exc:
+                flowables.append(Paragraph(f"[Figure: {img_rel} — {exc}]",
+                                           styles["caption"]))
+            i += 1
+            continue
+
         # blank line
         if not line.strip():
             flowables.append(Spacer(1, 4))
@@ -346,11 +383,11 @@ def make_doc(out_path, title_short):
 
 # ── main ─────────────────────────────────────────────────────────────────────
 DRAFTS = [
-    ("Q1_HUMAN_DRAFT.md", "Q1_HUMAN_DRAFT.pdf",
+    ("Q1_DRAFT.md", "Q1_DRAFT.pdf",
      "Q1 · Activation Patching · Pythia-160m"),
-    ("Q2_HUMAN_DRAFT.md", "Q2_HUMAN_DRAFT.pdf",
+    ("Q2_DRAFT.md", "Q2_DRAFT.pdf",
      "Q2 · Probing + Steering · Pythia-160m"),
-    ("Q3_HUMAN_DRAFT.md", "Q3_HUMAN_DRAFT.pdf",
+    ("Q3_DRAFT.md", "Q3_DRAFT.pdf",
      "Q3 · CoT Faithfulness · Pythia-160m"),
 ]
 

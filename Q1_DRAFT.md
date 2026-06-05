@@ -51,7 +51,7 @@ Peak cell: (L=0, P=2). Position 2 is the first content token of the pattern name
 
 My initial read: the mechanism is just the embedding. No retrieval circuit, no attention routing. The token itself carries the answer. That would be a clean result but a slightly deflating one — nothing to actually study.
 
-*Figure: `q1_figures/q1_heatmap.png`*
+![Activation patching heatmap — peak effect 0.901 at L0/P2, monotonically decaying to 0.028 at L11. MLP-vs-attention breakdown and position-control comparison shown right.](figures/diagram1_q1_locus.png)
 
 ---
 
@@ -173,6 +173,8 @@ All code is in [pattern-eval-system](https://github.com/dmiruke-ai/pattern-eval-
 | `experiments/q1_b_compare.py` | Comparison figures | seconds |
 
 Raw outputs: `output_q1_*.json`. Figures: `q1_figures/`. Implemented with TransformerLens hooks on HuggingFace checkpoints. No GPU required for 160m.
+
+![Target repo layout: one file per experiment, results checked in, seeds centralised — what "clone and get the same numbers" looks like.](figures/demo_B_repo_layout.png)
 
 ---
 

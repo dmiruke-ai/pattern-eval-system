@@ -157,6 +157,8 @@ CoT doesn't interact usefully with either. The gibberish tokens add symmetric no
 
 The picture that fits all three: L0/P2 commits the categorical answer at embedding time. L3 modulates confidence based on context quality. CoT generation happens downstream of both, produces text semantically unrelated to the retrieval task, and has no causal feedback into the committed answer.
 
+![Unified causal timeline: L0 commits the decision at embedding time, L3 adds a coherence gate, CoT is generated post-hoc with no causal path back to the committed answer.](figures/diagram3_q3_and_unified.png)
+
 ---
 
 ## Replication at larger scales
@@ -194,6 +196,8 @@ python experiments/q3_cot_faithfulness.py --pairs 1 --n-problems 2
 ```
 
 Output: `output_q3_cot_faithfulness.json`. Figures: `q3_figures/`. Deterministic at temperature=1e-4. The `CoTFaithfulnessAnalyzer` at `interpretability/cot_faithfulness.py` is designed to be reusable across prompt formats and model families.
+
+![Results-figure card template applied across all three experiments: claim → figure → number + control → reproduce command → one honest limitation.](figures/demo_C_results_template.png)
 
 ---
 
