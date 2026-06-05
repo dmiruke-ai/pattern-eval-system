@@ -39,3 +39,37 @@ Thumbs.db
 
 # Large binary activation files
 output_*.npz
+
+# Session logs and internal Claude directives
+SESSION_LOG_*.md
+SESSION_SUMMARY.md
+AUTONOMOUS_DIRECTIVE_*.md
+CLAUDE_INTERPRETABILITY_SETUP_DIRECTIVE.md
+CLAUDE_PATTERN_SYSTEM_DIRECTIVE.md
+PRESENTATION_DIRECTIVE.md
+.claude/
+
+# Experiment output files
+output_*.json
+output_*.npz
+phase*_integration_test_results.json
+*.txt.output
+real_patterns_*.txt
+phase*_test_output.txt
+
+# Scratch / review artifacts
+review-*
+patterns/*.backup
+
+# Redundant generated docs
+GIST_README.md
+GITHUB_GIST.md
+interpretsbility-docs.md
+new-features.md
+DASHBOARD_COMPARISON.md
+DASHBOARD_INTERPRETATION.md
+DASHBOARD_SUMMARY.md
+IMPLEMENTATION_SUMMARY.md
+
+# GPU venv
+.venv_gpu/
