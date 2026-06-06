@@ -1,8 +1,8 @@
 # PAPERS — Interpretability Literature for pattern-eval-system
 
-Downloaded: 2026-05-26  
-Total: 15 papers across 6 topics  
-Purpose: Inform new experiments extending Q1 / Q2 / Q3 of the RAG-grounding mechanistic interpretability research.
+Downloaded: 2026-05-26 (original), 2026-06-05 (Q4/Q5/Q6 additions)
+Total: 38 papers across 10 topics
+Purpose: Inform Q1/Q2/Q3 experiments and three new experiments (Q4 near-neighbor anomaly, Q5 coherence vs relevance geometry, Q6 instruction-vs-retrieval conflict).
 
 ---
 
@@ -83,3 +83,51 @@ Purpose: Inform new experiments extending Q1 / Q2 / Q3 of the RAG-grounding mech
 | 6 | Patch-Effect Graph Kernel on Q1 heatmap data | Graph Kernels | 1 sprint |
 | 7 | SAE-refined steering vector (sharpen Q2D result) | SAE-SSV | 1 sprint |
 | 8 | Adversarial patching: wrong-pattern embedding at L0/P2 | Adversarial Patching | 0.5 sprint |
+
+---
+
+## near_neighbor_confusion/  — Q4: Producer-Consumer Anomaly (Path Patching)
+
+| File | Paper | arXiv | Relevance |
+|------|-------|-------|-----------|
+| `wang_2022_ioi_circuit_gpt2.pdf` | **IOI**: Interpretability in the Wild — Circuit for Indirect Object Identification | [2211.00593](https://arxiv.org/abs/2211.00593) | Introduces path patching as a method for tracing how competing token candidates propagate through attention heads. Direct methodological precedent for Q4. |
+| `goldowsky_dill_2023_path_patching.pdf` | **Localizing Model Behavior with Path Patching** | [2304.05969](https://arxiv.org/abs/2304.05969) | Formalizes path patching as a hypothesis-testing tool; shows how anomalous peaks identify unexpected information routes. Core technique for Q4. |
+| `mcdougall_2023_copy_suppression.pdf` | **Copy Suppression**: Comprehensively Understanding an Attention Head | [2310.04625](https://arxiv.org/abs/2310.04625) | Explains copy-suppression heads that down-weight tokens predicted early when those tokens appear in context. Candidate mechanism for the L1/last-position anomaly. |
+| `xiao_2023_attention_sinks_streaming.pdf` | **Attention Sinks** in Streaming Language Models | [2309.17453](https://arxiv.org/abs/2309.17453) | Characterizes attention-sink phenomenon (disproportionate mass on first token). Alternative candidate mechanism for the L1/last-position peak. |
+| `zhang_nanda_2023_best_practices_activation_patching.pdf` | **Best Practices of Activation Patching** in Language Models | [2309.16042](https://arxiv.org/abs/2309.16042) | Systematically evaluates how corruption methods produce spurious or real peaks. Essential for distinguishing genuine anomaly from methodological artifact. |
+
+---
+
+## feature_geometry/  — Q5: Coherence vs Relevance Gate Geometry
+
+| File | Paper | arXiv | Relevance |
+|------|-------|-------|-----------|
+| `elhage_2022_toy_models_superposition.pdf` | **Toy Models of Superposition** | [2209.10652](https://arxiv.org/abs/2209.10652) | Foundational proof that distinct features coexist at non-orthogonal angles. Motivates the question of whether L3 coherence and L7 relevance are the same or orthogonal directions. |
+| `shai_2024_belief_state_geometry_residual_stream.pdf` | **Transformers Represent Belief State Geometry** in Their Residual Stream | [2405.15943](https://arxiv.org/abs/2405.15943) | Shows residual stream linearly encodes full belief-state geometry across layers. Establishes that coherence and relevance can be simultaneously represented at different layers. |
+| `engels_2024_not_all_features_one_dimensional.pdf` | **Not All Language Model Features Are Linear** | [2405.14860](https://arxiv.org/abs/2405.14860) | Demonstrates some features are irreducibly multi-dimensional. Adversarial check on assuming coherence and relevance are both clean linear probes. |
+
+*Note: Marks & Tegmark 2023 (2310.06824) and Zou et al. 2023 (2310.01405) also directly relevant — already in* `steering/`.
+
+---
+
+## knowledge_conflict/  — Q6: Instruction vs Retrieved Context Conflict
+
+| File | Paper | arXiv | Relevance |
+|------|-------|-------|-----------|
+| `zhao_2024_residual_stream_knowledge_conflicts.pdf` | **Analysing the Residual Stream** Under Knowledge Conflicts | [2410.16090](https://arxiv.org/abs/2410.16090) | Probes residual stream at intermediate layers during parametric-vs-contextual conflict; finds a detectable skewness signal before token generation. Closest existing work to Q6. |
+| `zhang_2026_simulated_adoption_conflict_resolution.pdf` | **Simulated Adoption**: Decoupling Magnitude and Direction in LLM Conflict Resolution | [2602.04918](https://arxiv.org/abs/2602.04918) | Layer-wise geometric analysis of conflict resolution via orthogonal interference vectors. Direct precedent for Q6's residual-stream geometry approach. |
+| `wang_2025_when_truth_is_overridden_sycophancy.pdf` | **When Truth Is Overridden**: Internal Origins of Sycophancy | [2508.02087](https://arxiv.org/abs/2508.02087) | Mechanistic account of sycophancy — late-layer output preference shift and representational divergence. Identifies the layer range where instruction pressure overrides knowledge. |
+| `xie_2023_adaptive_chameleon_stubborn_sloth.pdf` | **Adaptive Chameleon or Stubborn Sloth**: LLM Behavior in Knowledge Conflicts | [2305.13300](https://arxiv.org/abs/2305.13300) | Behavioral ground truth for when LLMs adopt conflicting external evidence. Calibration baseline for Q6 residual-stream experiments. |
+| `wu_2024_clasheval_tug_of_war.pdf` | **ClashEval**: Quantifying the Tug-of-War Between Internal Prior and External Evidence | [2404.10198](https://arxiv.org/abs/2404.10198) | Benchmarks parametric-vs-contextual conflict at scale (>60% override rate). Dataset and behavioral baseline for Q6. |
+
+---
+
+## circuit_formation/  — Q3 Extension: Grounding Circuit Formation During Training
+
+| File | Paper | arXiv | Relevance |
+|------|-------|-------|-----------|
+| `olsson_2022_induction_heads_icl.pdf` | **In-Context Learning and Induction Heads** | [2209.11895](https://arxiv.org/abs/2209.11895) | Documents abrupt phase change (~2.5–5B tokens) when induction heads form. Canonical template for studying circuit formation via checkpoint analysis. |
+| `nanda_2023_progress_measures_grokking.pdf` | **Progress Measures for Grokking** via Mechanistic Interpretability | [2301.05217](https://arxiv.org/abs/2301.05217) | Defines gradient-step-level progress measures decomposing training into memorization → circuit formation → cleanup. Methodological blueprint for Q3. |
+| `singh_2024_what_needs_to_go_right_induction_head.pdf` | **What Needs to Go Right for an Induction Head?** | [2404.07129](https://arxiv.org/abs/2404.07129) | Isolates three sub-circuits that must co-emerge for an induction head to form. Applicable to studying RAG grounding circuit prerequisites. |
+| `hoffmann_2023_eureka_moments_transformers.pdf` | **Eureka-Moments in Transformers**: Multi-Step Tasks | [2310.12956](https://arxiv.org/abs/2310.12956) | Characterizes training plateau followed by abrupt circuit acquisition traced to softmax saturation. Explains why grounding circuits can take unexpectedly many steps to form. |
+| `meng_2022_rome_locating_editing_factual.pdf` | **ROME**: Locating and Editing Factual Associations in GPT | [2202.05262](https://arxiv.org/abs/2202.05262) | Causal tracing across checkpoints to localize factual associations in mid-layer FFNs. Reusable framework for asking at which gradient step the L0/P2 commitment point emerges. |

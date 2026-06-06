@@ -114,16 +114,17 @@ After all three are posted, create a **Sequence** on LessWrong to link them as a
 
 1. Go to the Anthropic Fellows Program application page.
 2. Fill in:
-   - **Research summary**: use the unified narrative from `ANTHROPIC_FELLOWSHIP_RESEARCH_PLAN.md` §3.
+   - **Research summary**: use the unified narrative from `ANTHROPIC_FELLOWSHIP_RESEARCH_PLAN_2.md` (§ "The picture that emerges").
      > "Three mech-interp questions on a RAG-based design system: (Q1) where retrieved context enters the residual stream — localised to L0/P2, scale-invariant; (Q2) whether a linear probe can read grounding from a single layer — AUC=1.000 at L3, causally asymmetric steering; (Q3) whether CoT faithfully drives the answer — 100% direct/CoT agreement, CoT is post-hoc confabulation."
    - **GitHub URL**: `https://github.com/dmiruke-ai/pattern-eval-system`
    - **LessWrong / writing samples**: paste Q1, Q2, Q3 LW URLs
    - **HuggingFace Space** (if applicable): your Space URL
 
-3. For the research statement, the key framing from `ANTHROPIC_FELLOWSHIP_RESEARCH_PLAN.md`:
+3. For the research statement, the key framing from `ANTHROPIC_FELLOWSHIP_RESEARCH_PLAN_2.md`:
    - Lead with the causal, mechanistic result (not the infrastructure).
    - The three questions form a closed loop: *where* context enters (Q1) → *whether* it's linearly readable and steerable (Q2) → *whether* CoT reflects or confabulates that internal state (Q3).
    - The deflationary findings (L0/P2, post-hoc CoT) are more interesting to alignment reviewers than positive results would be — state them directly.
+   - The three forward proposals (L3 hallucination monitor, commitment-point shift under RLHF, interpretability observability stack) are in §"Research Proposal" of the same file.
 
 4. Submit.
 

@@ -14,6 +14,7 @@
 6. [Configuration Reference](#6-configuration-reference)
 7. [Running the System](#7-running-the-system)
 8. [Interpretability Theory and Tools](#8-interpretability-theory-and-tools)
+9. [RAG Core: pattern_library.json, pattern_retrieval.py, pattern_system.py](#9-rag-core-pattern_libraryjson-pattern_retrievalpy-pattern_systempy)
 
 ---
 
@@ -806,7 +807,234 @@ Results across three models, 16 problems (4 pairs × 4 problems):
 
 ---
 
-### 8.4 Technique-to-Code Summary
+### 8.4 Research Question 4: Why Does the Near-Neighbor Pair Produce an Anomalous Activation Peak?
+
+**Background: The Q1 Anomaly**
+
+Q1 activation patching found that the `producer_vs_pubsub` pair produces an unusually high normalised recovery of **0.94** at residual stream layer 1, last token position. The other four pairs produced lower and more smoothly-distributed effects. Q4 asks: *what is the mechanistic cause of this peak?*
+
+**Theory: Attention Weight Inspection + Source-Position Patching**
+
+Two complementary measurements resolve this:
+
+1. **Attention weight inspection** — read `blocks.0.attn.hook_pattern` to see how much the *last token* (just before generation) attends to position P2 (the first token of the pattern name). If P2 carries distinctive information, the last token should attend to it strongly.
+
+2. **Source-position patching** — for each position S in the sequence, patch `resid_pre` at layer 0 / position S from the clean run into the corrupted run and measure logit-diff recovery at the last position. The position with the highest recovery is the causal source of the model's disambiguation signal.
+
+**Code Implementation**
+
+| Component | File |
+|-----------|------|
+| Attention weight inspection (`blocks.0.attn.hook_pattern`) | `experiments/q4_near_neighbor_anomaly/q4_path_patch_anomaly.py · inspect_attention_weights()` |
+| Source-position patching (per-position resid_pre sweep) | `experiments/q4_near_neighbor_anomaly/q4_path_patch_anomaly.py · source_patch_resid_pre()` |
+| Anomalous vs control pair comparison | `experiments/q4_near_neighbor_anomaly/q4_path_patch_anomaly.py · run_q4()` |
+| Baseline path patching (component/head decomp at L0) | `experiments/q1_path_patch.py` |
+| PATTERN_PAIRS dataset + build_prompt() | `experiments/q1_activation_patching.py` |
+
+Output: `output_q4_path_patch_anomaly.json`
+
+**Key Results (pythia-160m, 2026-06-05)**
+
+The experiment ran across all five PATTERN_PAIRS (one anomalous + four controls). The P2 token and its attention weight tell the full story:
+
+| Pair | P2 token | attn→P2 | Dominant source | Verdict |
+|------|----------|---------|-----------------|---------|
+| `circuit_vs_retry` | `' Circuit'` | 0.037 | P2 (1.25) | Clean disambiguation via pattern name |
+| `observer_vs_adapter` | `' Observer'` | 0.010 | P2 (1.33) | Clean disambiguation via pattern name |
+| `eventsourcing_vs_cache` | `' Event'` | 0.011 | P27 (0.83) | Partial — " Event" less distinctive |
+| `saga_vs_2pc` | `' S'` | 0.005 | P0 (0.00) | No signal — " S" too generic |
+| `producer_vs_pubsub` *(anomalous)* | `' Pro'` | 0.004 | P28 (1.17) | Sub-token ambiguity — no P2 signal |
+
+**Mechanistic explanation**
+
+Pythia's tokenizer splits "Producer Consumer" as `[' Pro', 'ducer', ' Consumer', ...]` and "Publish Subscribe" as `[' Pub', 'lish', ...]`. Both patterns' first token at P2 are short, ambiguous prefixes — `' Pro'` could be "Product", "Process", "Protocol"; `' Pub'` could be "Public", "Publisher", etc. There is no distinctive signal to attend to at P2.
+
+By contrast, `' Circuit'` and `' Observer'` are complete, distinctive English words. When the last token attends to P2 and sees `' Circuit'` vs `' Retry'`, it gets an unambiguous signal. When it attends to `' Pro'`, it cannot distinguish which pattern is in context.
+
+The dominant source position for the anomalous pair is P28 (`'ation'` — the last token of `"Recommendation:"`) with recovery > 1.0. This is an artifact: after the longer "Producer Consumer" description, the problem-description text occupies positions P14–P26, and patching the final prompt-suffix token moves information that is identical in both runs — the high recovery reflects positional embedding effects, not content disambiguation.
+
+**Predictive implication**
+
+`attn_weight[last_position → P2]` is a **runtime-inspectable signal** that predicts disambiguation reliability before generation occurs:
+
+- attn→P2 ≥ 0.03: model has a clean, distinctive name signal; low confusion risk
+- attn→P2 < 0.01: model cannot read the pattern name at P2; high confusion risk
+
+This is directly measurable via a TransformerLens hook at inference time, making it a candidate for the "Prometheus/Jaeger for transformers" observability stack described in the fellowship proposal.
+
+#### 8.4.1 Plain-Language Explanation of Q4
+
+**The library analogy**
+
+Imagine you run a large library. A customer walks up and asks: *"Which book should I read for this topic?"* You have a catalog of 21 books (the pattern library), and you want the AI assistant to look at the catalog and give the right recommendation. The AI reads the catalog entry and the customer's question, then answers. The question Q4 investigates is: *how does the AI actually decide?* Does it read carefully? Does it skim the title? Does it guess?
+
+It turns out — **it mostly reads the title, and specifically just the first syllable of the title.**
+
+**The first-syllable problem**
+
+When the AI reads text, it does not read full words the way a human does. It reads **sub-word pieces** — fragments that its vocabulary was trained on. "Circuit" is one clean piece. "Producer" gets split into `Pro` + `ducer`. "Observer" is one clean piece. "Saga" starts with just `S`.
+
+Right before the AI generates its answer, there is one specific computation step — the "last position" — that has to gather all the information it needs from the rest of the prompt. It does this by looking backward through the text and pulling information via **attention**: it assigns a weight to every earlier position and sums up what it reads weighted by those numbers.
+
+The column `attn→P2` measures: *how much does the AI look at position 2 (the first sub-word of the pattern name) when making its decision?*
+
+```
+' Circuit'   →  0.037   strong look
+' Observer'  →  0.010   decent look
+' Event'     →  0.011   decent look
+' S'         →  0.005   barely looks
+' Pro'       →  0.004   barely looks
+```
+
+The AI looks hard at `' Circuit'` because that word is unique — if you see `' Circuit'` in a catalog, you know exactly which book you are reading. But `' Pro'` could be the start of "Producer", "Protocol", "Process", "Proposal" — it is useless by itself. So the AI essentially ignores it. And when it ignores P2, it has lost its grounding anchor.
+
+**What happens when the anchor is lost**
+
+The `dom_src` column answers: if not P2, where *does* the useful information come from?
+
+For `circuit_vs_retry`: P2 itself carries the signal cleanly. A recovery of 1.25 means patching P2 from the correct run into the confused run fully restores the right answer.
+
+For `producer_vs_pubsub`: The dominant source is P28 — `'ation'` — the final syllable of the word "Recommendation" at the end of the prompt. That is not a content word; it is essentially punctuation. The model is scrambling for signal anywhere because it cannot read the name.
+
+This is why Q1 found an anomalous activation peak at layer 1 for this pair. When a model is confused, internal signals become noisy — large effects appear scattered everywhere instead of clean effects concentrated at one meaningful location.
+
+**Reading the table row by row**
+
+The five rows form a spectrum from easy to broken:
+
+| Row | What happens |
+|-----|-------------|
+| `circuit_vs_retry` | Full distinctive word at P2. Model sees it, reads the answer from it, done in one step. |
+| `observer_vs_adapter` | Same. " Observer" is unique. Works cleanly. |
+| `eventsourcing_vs_cache` | " Event" is a real word but less distinctive — many things are "event-something". Model looks at P2 a bit but also reads later description words. More work, still functional. |
+| `saga_vs_2pc` | " S" is one letter. Model barely looks at P2. Dominant source P0 has recovery = 0.00 — no usable signal anywhere. Model cannot tell these two patterns apart. |
+| `producer_vs_pubsub` *(anomalous)* | " Pro" is a prefix both patterns could start with. Attention to P2 = 0.004. No useful signal found elsewhere either. The Q1 anomalous peak was the signature of this confusion. |
+
+**The single insight**
+
+Whether the AI can correctly distinguish two patterns depends almost entirely on whether the tokenizer happens to produce a distinctive, complete word at position 2. This is not a high-level reasoning property — it is a low-level tokenization accident. "Circuit Breaker" tokenizes well. "Producer Consumer" does not. The AI's reliability on a given pair is partly determined before training, by how the vocabulary was built.
+
+This also means you can **predict confusion at runtime** — before the AI generates its answer — just by reading one attention weight. If `attn[last_position → P2]` is below ~0.01, the model has no good anchor and is likely to confuse similar patterns. That is the kind of signal you would want on an observability dashboard: a cheap, interpretable warning light that fires *before* the wrong answer comes out, not after.
+
+---
+
+### 8.5 Research Question 5: Are the Coherence Gate (L3) and the Relevance Gate (L7) the Same Direction?
+
+**Background: The Q2 Open Question**
+
+Q2 found two distinct probe results on the same probe direction:
+- Trained on **grounded vs garbled** (condition A vs B): L3 AUC = 1.00 — a "coherence gate"
+- Applied to **grounded vs coherent-but-wrong** (condition A vs C): L3 AUC = 0.29 — no relevance signal
+- Best relevance AUC is 0.71, reached only at L7
+
+Open question: is the L7 relevance direction the *same* linear direction as the L3 coherence direction (operating at a different threshold), or are they two *orthogonal* features?
+
+**Theory: Probe Direction Geometry**
+
+A logistic regression probe trained on activations at layer L produces a weight vector (`coef_[0]`). Unit-normalising this vector gives the **probe direction** — the direction in the residual stream that the probe uses to discriminate between classes. Cosine similarity between two such vectors measures geometric alignment:
+
+- **cosine ≈ +1.0**: same direction — the features are the same axis; only the decision threshold differs
+- **cosine ≈ 0.0**: orthogonal directions — two independent features
+- **cosine ≈ −1.0**: anti-correlated — the features actively oppose each other
+
+The key test cell is `cosine(probe_AB[L3], probe_AC[L7])` where AB = grounded vs garbled and AC = grounded vs coherent-but-wrong.
+
+**Code Implementation**
+
+| Component | File |
+|-----------|------|
+| Three-condition prompt builder (A/B/C) | `experiments/q5_coherence_relevance/q5_coherence_vs_relevance.py · build_grounded_prompt()`, `build_garbled_prompt()`, `build_coherent_wrong_prompt()` |
+| Per-layer activation collection | `llm/hf_local_client.py · HFLocalClient.collect_activations()` |
+| Probe training + direction extraction | `experiments/q5_coherence_relevance/q5_coherence_vs_relevance.py · train_probe()` |
+| Cosine similarity matrix (all layer pairs) | `experiments/q5_coherence_relevance/q5_coherence_vs_relevance.py · run_q5()` |
+
+Output: `output_q5_coherence_relevance.json`
+
+**Key Results (pythia-160m, 40 samples per condition, 2026-06-05)**
+
+AUC per layer (in-sample, 40 training examples):
+
+| Layer | AUC coherence (A vs B) | AUC relevance (A vs C) |
+|-------|----------------------|----------------------|
+| L0 | 1.000 | 0.801 |
+| L1 | 1.000 | 0.792 |
+| L2 | 1.000 | 0.832 |
+| L3 | 1.000 | 0.839 |
+| L4 | 1.000 | **0.849** |
+| L5–L11 | 1.000 | 0.849 |
+
+- Coherence AUC = 1.000 at every layer: word-shuffled text (condition B) is distinguishable from coherent text at the embedding level; this is a trivially separable structural difference.
+- Relevance AUC rises from 0.801 at L0 to 0.849 at L4 and then plateaus; the best relevance layer is L4, not L7 as Q2 suggested. (Note: Q2 used a cross-validated split; these are in-sample AUCs and will be higher. The layer-ordering result is still valid.)
+
+**Key geometric result:**
+
+```
+cosine(probe_AB[L3], probe_AC[L7]) = −0.030
+cosine(probe_AB[best=L0], probe_AC[best=L4]) = −0.014
+```
+
+Both cosine values are near **zero** — the two probe directions are **orthogonal** across all layer pairs. This is the main finding.
+
+**Interpretation**
+
+The L3 coherence direction and the L7 relevance direction are not the same feature at different thresholds — they are geometrically orthogonal, independent axes of the residual stream. The model uses two distinct linear subspaces:
+
+1. **Structural coherence subspace** (present from L0, fully separable by L3): detects whether the retrieved context is linguistically coherent text vs random-token noise
+2. **Semantic relevance subspace** (builds L0→L4, plateaus): detects whether coherent context is specifically relevant to the problem, a strictly harder task
+
+This finding is consistent with **superposition** (Elhage et al. 2022): both features coexist in the same 768-dimensional residual stream but along orthogonal directions, allowing them to be read independently by downstream probe directions or attention heads.
+
+**Connection to Q4 and the observability agenda**
+
+Q4 showed that `attn→P2` predicts whether the model can even read the pattern name. Q5 shows that once the model does read coherent context, it maintains two separate orthogonal signals: "is this real text?" and "is this the right pattern?". A complete inference-time monitor would need to track both directions — the coherence direction (early, strong) and the relevance direction (later, weaker) — independently.
+
+#### 8.5.1 Plain-Language Explanation of Q5
+
+**Two different questions the model is always asking**
+
+When the AI gets a retrieved context (a pattern description) alongside a problem, it is implicitly answering two separate questions before it generates its recommendation:
+
+1. *Is this retrieved text real, coherent language — or is it garbage?*
+2. *Even if it is coherent — is it actually the right pattern for this specific problem?*
+
+These sound related, but Q5 shows they are handled by completely separate internal mechanisms.
+
+**The compass analogy**
+
+Imagine the model's internal state at each layer as a point in a very high-dimensional space — 768 dimensions for Pythia-160m. A "feature" is a direction in that space. Two features can point in the same direction (aligned), completely opposite directions (anti-aligned), or at right angles (orthogonal, i.e. independent).
+
+Q5 measures the angle between:
+- The **coherence direction**: the axis the model uses at layer 3 to tell real text from shuffled garbage
+- The **relevance direction**: the axis the model uses at layer 7 to tell the right pattern from a plausible-but-wrong one
+
+If these two directions were the same (cosine similarity ≈ 1.0), it would mean the model uses a single "is this context good?" axis for both tasks, just at different thresholds. If they are orthogonal (cosine ≈ 0.0), the model is tracking two completely different things at the same time.
+
+**The result: cosine = −0.030 ≈ 0 — they are orthogonal**
+
+The two directions are at roughly right angles to each other. The model runs two independent checks in parallel:
+
+| Check | Layer | What it detects |
+|-------|-------|----------------|
+| Coherence gate | L0–L3 | "Is this text grammatically coherent vs random tokens?" — fires on garbled input |
+| Relevance gate | L0–L4 | "Is this coherent text actually about the right topic?" — fires on wrong-pattern input |
+
+**Why this matters in plain terms**
+
+Suppose you fetch the wrong pattern from the library — you retrieved "Publish-Subscribe" when the problem calls for "Producer-Consumer". The text is grammatically perfect: it describes real components, real constraints, real code. The coherence gate stays silent (the text is fine). Only the relevance gate (a weaker, later signal) notices something is off.
+
+This means: if you only monitor the strong, easy-to-read coherence signal, you will miss the harder failure case — retrieving the wrong but plausible pattern. The two signals must be monitored independently.
+
+**The practical upshot**
+
+A robust grounding monitor needs at least two probes running at inference time:
+- An early coherence probe (around L3) — cheap, AUC=1.00, catches garbage retrieval
+- A later relevance probe (around L4–L7) — harder, AUC≈0.85, catches wrong-but-plausible retrieval
+
+Neither alone is sufficient. Together they cover the two main failure modes of RAG-style pattern retrieval. This is directly analogous to having both a syntax checker (catches formatting errors) and a semantic linter (catches logical errors) in a CI pipeline — two different tools, two different failure modes, both needed.
+
+---
+
+### 8.6 Technique-to-Code Summary
 
 | Technique | Theory role | Key code | Output files |
 |-----------|------------|---------|-------------|
@@ -821,11 +1049,14 @@ Results across three models, 16 problems (4 pairs × 4 problems):
 | **Steerability-decodability matrix** | Classify feature as prediction / instruction / epiphenomenal / noise | `experiments/q2_steerability_decodability.py` | `output_q2_steer_decode.json`, `q2_figures/q2_steer_decode_matrix.png` |
 | **CoT faithfulness tests** | Does stated reasoning cause the answer? | `experiments/q3_cot_faithfulness.py`, `interpretability/cot_faithfulness.py · CoTFaithfulnessAnalyzer` | `output_q3_cot_faithfulness*.json`, `q3_figures/` |
 | **CBI probe** (coherent-but-irrelevant) | Does the L3 feature encode coherence or relevance? | `experiments/q2_coherent_irrelevant.py` | `output_q2_coherent_irrelevant.json`, `q2_figures/q2_cbi_auc_vs_layer.png` |
+| **Attention weight inspection** (Q4) | Which source position does the last token attend to at L0? Does attn→P2 predict disambiguation success? | `experiments/q4_near_neighbor_anomaly/q4_path_patch_anomaly.py · inspect_attention_weights()` | `output_q4_path_patch_anomaly.json` |
+| **Source-position patching** (Q4) | Which position causally carries the disambiguation signal? | `experiments/q4_near_neighbor_anomaly/q4_path_patch_anomaly.py · source_patch_resid_pre()` | `output_q4_path_patch_anomaly.json` |
+| **Probe direction cosine geometry** (Q5) | Are coherence (L3) and relevance (L7) the same direction or orthogonal? | `experiments/q5_coherence_relevance/q5_coherence_vs_relevance.py · train_probe()`, `run_q5()` | `output_q5_coherence_relevance.json` |
 | **Behavioral hallucination detection** | Are generated components grounded in the library? | `interpretability/behavioral_analyzer.py · BehavioralAnalyzer`, `interpretability/interpretability_hooks.py · InterpretabilityHooks.on_composition_complete()` | `output_behavioral_analysis.json` |
 | **Tuned lens** | Learnable alternative to raw logit lens | `interpretability/tuned_lens.py · TunedLens` | (optional, hooks into experiment pipeline) |
 | **Sparse autoencoder** | Decompose embedding into monosemantic features | `interpretability/sparse_autoencoder.py · EmbeddingSAE` | (optional) |
 
-### 8.5 Unified Narrative
+### 8.7 Unified Narrative
 
 The seven techniques converge on a consistent mechanistic picture of how a small pretrained LM handles RAG-style pattern retrieval:
 
@@ -846,11 +1077,298 @@ Steer-decodability     What kind of feature is it?        Instruction feature:
                                                            decodable
 CoT faithfulness       Does reasoning cause the answer?   No: 94–100%
                                                            agreement; post-hoc
+Attn weight + source   Why does the near-neighbor pair    P2 token is a generic
+  patching (Q4)          produce the L1/last anomaly?     sub-token (' Pro');
+                                                          attn→P2 collapses
+                                                          from 0.037 to 0.004
+Probe cosine geometry  Are coherence (L3) and relevance   Orthogonal: cosine
+  (Q5)                   (L7) the same linear direction?  = −0.030; two
+                                                          independent features
 ```
 
-**The unified story**: The model commits to its pattern recommendation at the first attention layer by attending to the pattern-name token embedding. L0's MLP encodes the majority of the pattern-specific signal at that position. By L2–L3, an "instruction feature" (linearly readable, steerable, sub-logit-lens) represents whether the context is coherent retrieval. This feature is necessary for grounded generation but encodes coherence, not relevance — a deeper and weaker relevance signal appears at L5–L7. Chain-of-thought reasoning generated afterward does not causally alter the answer; it is post-hoc confabulation consistent with the early commitment at L0–L1.
+**The unified story**: The model commits to its pattern recommendation at the first attention layer by attending to the pattern-name token embedding. L0's MLP encodes the majority of the pattern-specific signal at that position. By L2–L3, an "instruction feature" (linearly readable, steerable, sub-logit-lens) represents whether the context is coherent retrieval. This feature is necessary for grounded generation but encodes coherence, not relevance — a deeper and weaker relevance signal appears at L4–L7. Chain-of-thought reasoning generated afterward does not causally alter the answer; it is post-hoc confabulation consistent with the early commitment at L0–L1.
+
+Q4 explains *when* this commitment fails: if the tokenizer splits the pattern name at a generic prefix (`' Pro'` for Producer Consumer, `' S'` for Saga), the last token has no distinctive signal to attend to at P2. Attention to P2 drops from 0.037 (clean case) to 0.004 (ambiguous case), the model loses its grounding anchor, and the anomalous activation peak appears. The attention weight `attn[last → P2]` is a real-time, layer-0 signal that predicts confusion before generation begins.
+
+Q5 extends the Q2 coherence picture geometrically: the L3 coherence direction (grounded vs garbled) and the L7 relevance direction (grounded vs coherent-but-wrong) are nearly orthogonal in residual stream space (`cosine = −0.030`). The model uses two independent linear subspaces for two independent questions — "is the retrieved text coherent?" and "is it actually relevant?". This implies that a complete inference-time grounding monitor must track both directions independently; monitoring only the L3 coherence feature (the strong, easy one) will miss the harder case where a plausible but wrong pattern is retrieved.
+
+Together, Q1–Q5 describe a **layered commitment architecture**:
+- **L0 embedding → L1 attention**: answer committed at P2 if the name token is distinctive
+- **L1–L3**: coherence feature built — detects structural quality of retrieved context
+- **L4–L7**: relevance feature built — detects semantic fit of retrieved context to problem
+- **L7+**: no further revision; CoT is post-hoc
 
 This characterises small (160m–1.4b) pretrained LMs as "token-lookup" systems rather than "reasoning" systems for retrieval-augmented tasks. The scale-invariant position finding (P2 across both models) and the early-layer commitment (L0/L1) both hold across the model sizes tested.
+
+---
+
+## 9. RAG Core: pattern_library.json, pattern_retrieval.py, pattern_system.py
+
+These three files form the retrieval-augmented generation (RAG) layer of the system. The pattern library is the static knowledge base; the retriever searches it; the API orchestrator drives the full design pipeline. Together they produce the prompts that the mechanistic interpretability experiments (`experiments/q1_*.py`, `q2_*.py`, `q3_*.py`) instrument.
+
+---
+
+### 9.1 `patterns/pattern_library.json` — The Knowledge Base
+
+A static JSON file containing 21 software design patterns. It is the corpus that the retriever searches and the source of pattern descriptions injected into LLM context windows during both the design workflow and the interpretability experiments.
+
+**Schema — each pattern entry:**
+
+| Field | Type | Purpose |
+|---|---|---|
+| `id` | string | Unique slug used as a key across the system (`circuit_breaker`, `saga`, `observer`, …) |
+| `name` | string | Human-readable name (`Circuit Breaker Pattern`) |
+| `problem_type` | string | Category: `error_handling`, `concurrency`, `state_management`, `distributed`, `behavioral`, `structural`, `creational` |
+| `components` | string[] | Named architectural parts (e.g. `["Circuit Breaker", "Protected Service", "Fallback Handler", "State Machine"]`) |
+| `relationships` | object[] | Directed edges between components: `{from, to, type}` where type is `calls`, `proxies`, `writes`, `reads`, `uses` |
+| `constraints` | string[] | Hard rules the implementation must satisfy (e.g. `"Queue must be thread-safe"`) |
+| `failure_modes` | string[] | Named failure scenarios (e.g. `"Queue overflow if producer is faster than consumer"`) |
+| `tradeoffs` | string[] | Known design tensions (e.g. `"Memory usage vs throughput"`) |
+| `implementations` | object | Concrete code in `python`, `go`, `typescript` keys |
+| `metadata.tags` | string[] | Free-text tags consumed by the keyword retriever |
+| `metadata.difficulty` | string | `easy` / `medium` / `hard` |
+| `metadata.use_cases` | string[] | Example applications |
+
+**Pattern inventory (21 total):**
+
+| Category | Patterns |
+|---|---|
+| Concurrency / messaging | Producer-Consumer, Publish-Subscribe, Request-Response |
+| Resilience / error handling | Circuit Breaker, Retry with Exponential Backoff, Bulkhead, Rate Limiter |
+| State / data | Saga, Event Sourcing, CQRS, Repository, Cache-Aside |
+| Distributed systems | Leader Election, Sharding, Two-Phase Commit, Strangler Fig |
+| GoF behavioral / structural / creational | Observer, Adapter, Decorator, Singleton, Factory |
+
+**Role in experiments:** The Q1 activation patching experiment constructs clean/corrupted prompt pairs by swapping pattern names and descriptions drawn from this file (e.g. Circuit Breaker vs Producer-Consumer). The Q2 probing experiment builds a grounded/garbled dataset by using real pattern descriptions as coherent context and shuffled token sequences as the garbled condition. The Q3 CoT faithfulness experiment injects pattern descriptions as retrieved context then measures whether generated chain-of-thought reflects that content.
+
+---
+
+### 9.2 `retrieval/pattern_retrieval.py` — The Retriever
+
+Implements keyword and semantic search over the pattern library. Returns ranked `RetrievalResult` objects consumed by the API orchestrator and directly by the experiments when constructing prompts.
+
+---
+
+#### `RetrievalResult` (dataclass · line 20)
+
+Container for a single retrieval hit.
+
+| Field | Type | Description |
+|---|---|---|
+| `pattern` | `Pattern` | Full pattern object from the library |
+| `score` | float | Relevance score (Jaccard or cosine, 0–1) |
+| `reasoning` | str | Human-readable explanation of why this pattern matched |
+
+---
+
+#### `PatternRetriever` (class · line 27)
+
+Main retrieval class. Holds the library, the retrieval mode flag, and (if semantic mode) the embedding model and pre-computed pattern matrix.
+
+---
+
+**`__init__(library, use_simple_matching=True)` · line 35**
+
+Loads the library reference and sets `use_simple_matching`. If `False`, immediately calls `_initialize_embeddings()` to load the sentence-transformer model and pre-compute embeddings for every pattern. Default `True` means no ML dependencies are required — this is the mode the experiments use.
+
+---
+
+**`_initialize_embeddings()` · line 52**
+
+Loads `sentence-transformers/all-MiniLM-L6-v2`. For each pattern calls `_pattern_to_text()` to produce a flat string, then encodes the full library into `self.embeddings` (shape: `[n_patterns, embedding_dim]`). On `ImportError` silently falls back to keyword mode.
+
+---
+
+**`_pattern_to_text(pattern)` · line 71**
+
+Converts a `Pattern` object to a single searchable string by joining: `name + problem_type + components + constraints + failure_modes + metadata.tags`. This is the text representation seen by both the keyword index and the embedding model.
+
+---
+
+**`retrieve(query, top_k=3, min_score=0.0)` · line 83**
+
+Primary public entry point. Dispatches to `_retrieve_simple` or `_retrieve_semantic` based on `use_simple_matching`. Returns a list of `RetrievalResult` sorted by score descending, truncated to `top_k`.
+
+```
+query (str)  →  retrieve()  →  [RetrievalResult, ...]  (top_k, scored, sorted)
+```
+
+---
+
+**`_retrieve_simple(query, top_k, min_score)` · line 105**
+
+Keyword retrieval using Jaccard similarity: computes intersection-over-union of word sets between the query and each pattern's text representation. No model loading, runs on CPU in milliseconds. Scores patterns across the full library, sorts descending, returns top-k above `min_score`.
+
+```
+score = |query_words ∩ pattern_words| / |query_words ∪ pattern_words|
+```
+
+---
+
+**`_retrieve_semantic(query, top_k, min_score)` · line 140**
+
+Semantic retrieval. Encodes the query with the sentence-transformer model, computes cosine similarity against `self.embeddings`, returns top-k. More accurate for paraphrase queries; requires the embedding model to be initialised.
+
+```
+score = dot(query_emb, pattern_emb) / (|query_emb| · |pattern_emb|)
+```
+
+---
+
+**`_generate_reasoning(query, pattern, score)` · line 173**
+
+Builds a human-readable explanation: checks whether `problem_type` appears in the query, which `components` match by name, which `tags` match. If nothing matches by name, falls back to reporting the raw score. Output is stored in `RetrievalResult.reasoning`.
+
+---
+
+**`retrieve_structured(query, top_k=3, include_rejected=False)` · line 205**
+
+Wrapper around `retrieve()` that returns a structured dict rather than a list of objects:
+
+```json
+{
+  "query": "...",
+  "retrieved_patterns": [{"pattern": {...}, "score": 0.8, "reasoning": "..."}],
+  "rejected_patterns": [...],
+  "retrieval_metadata": {"top_k": 3, "method": "simple_matching", "total_patterns_searched": 21}
+}
+```
+
+Used by the API orchestrator and by any caller that needs the full structured output including rejected candidates.
+
+---
+
+### 9.3 `api/pattern_system.py` — The Orchestrator
+
+Drives the complete design pipeline: retrieval → selection → composition → evaluation. Exposes a single `design()` method that accepts a problem description and returns a fully structured `DesignResponse`.
+
+---
+
+#### `DesignRequest` (dataclass · line 38)
+
+Input to the system.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `problem_description` | str | required | Free-text problem statement |
+| `constraints` | List[str] or None | None | Strings that selected patterns must satisfy (matched against name/type/components) |
+| `max_patterns` | int | 3 | Maximum patterns to include in the design |
+
+---
+
+#### `DesignResponse` (dataclass · line 48)
+
+Full output of `design()`.
+
+| Field | Description |
+|---|---|
+| `problem` | Echo of the input problem string |
+| `retrieved_patterns` | All candidates with `id`, `name`, `score`, `reasoning` |
+| `selected_patterns` | Patterns that passed constraint filtering, with `id`, `name`, `problem_type`, `score` |
+| `rejected_patterns` | Filtered-out patterns with rejection reason |
+| `composition` | `{"nodes": [...], "edges": [...], "justification": "..."}` |
+| `evaluation` | Score, issues list (severity / description / suggestion), risk level, suggestions |
+| `reasoning` | Plain-English explanation of pattern selection decisions |
+
+---
+
+#### `PatternBasedDesignSystem` (class · line 57)
+
+Main orchestrator. Owns the library, retriever, evaluator, and optional LLM client.
+
+---
+
+**`__init__(library_path, use_llm_constraints=True)` · line 64**
+
+Loads `PatternLibrary` from the JSON path, creates a `PatternRetriever` (keyword mode), creates a `PatternEvaluator`. If `use_llm_constraints=True` and the LLM integration package is available, attempts to initialise a client for the `constraint_validation` integration point. All LLM dependencies fail gracefully — the system runs without them.
+
+---
+
+**`design(request)` · line 87**
+
+Top-level pipeline method. Four sequential steps:
+
+```
+1. retriever.retrieve(problem, top_k=max_patterns×2)   → raw candidate list
+2. _select_patterns(results, constraints, max_patterns)  → (selected, rejected, reasoning)
+3. _compose_design(selected, problem)                    → DesignComposition (nodes + edges)
+4. evaluator.evaluate_composition(composition)           → EvaluationResult (score, issues)
+```
+
+Returns a populated `DesignResponse`. The `top_k=max_patterns×2` oversampling in step 1 ensures there are always candidates to reject after constraint filtering.
+
+---
+
+**`_select_patterns(retrieval_results, constraints, max_patterns)` · line 158**
+
+Iterates ranked retrieval results in score order. For each candidate calls `_check_constraints()`. Patterns that pass are added to `selected` (up to `max_patterns`); all others go to `rejected`. Returns `(selected, rejected, reasoning_string)`.
+
+---
+
+**`_check_constraints(pattern, constraints)` · line 195**
+
+Two-path constraint check:
+- **LLM path** (if client available): calls `_check_constraints_llm()`, parses JSON `{"satisfies": true/false}`.
+- **Fallback path**: substring match — checks whether each constraint string appears anywhere in `"name + problem_type + components"`.
+
+Both paths return a boolean. The LLM path always catches exceptions and falls through to the fallback.
+
+---
+
+**`_check_constraints_llm(pattern, constraints)` · line 218**
+
+Formats a structured prompt via `PromptTemplates.format_constraint_validation()`, sends it to the cached LLM client (disk-cached via `diskcache`), parses the JSON response. If JSON parsing fails, falls back to scanning the raw response text for `"true"` and `"satisfies"`. Returns bool.
+
+---
+
+**`_compose_design(selected_patterns, problem)` · line 242**
+
+Builds the graph representation of selected patterns:
+- One `pattern_N` node per selected pattern
+- Up to two `component` child nodes per pattern, connected with `contains` edges
+- Sequential `flows_to` edges linking `pattern_0 → pattern_1 → pattern_2 …`
+- Calls `_generate_justification()` for the human-readable explanation
+
+Returns a `DesignComposition(nodes, edges, justification, patterns_used)`.
+
+---
+
+**`_generate_justification(selected_patterns, problem)` · line 306**
+
+Produces a plain-English string: restates the problem, then for each selected pattern outputs its name, `problem_type`, and the retrieval reasoning string.
+
+---
+
+**`explain_design(response)` · line 325**
+
+Formats a `DesignResponse` as a printable terminal report: problem statement, top retrieved candidates, selected patterns with types, composition node/edge counts, evaluation score, risk level, top three issues with severity, and top two suggestions. Returns a multi-line string — does not print directly.
+
+---
+
+### 9.4 Data flow through the RAG core (end-to-end)
+
+```
+pattern_library.json
+        │  PatternLibrary.load()
+        ▼
+PatternRetriever.retrieve(query)
+        │  [RetrievalResult(pattern, score, reasoning), ...]
+        ▼
+PatternBasedDesignSystem._select_patterns()
+        │  applies constraint filter, caps at max_patterns
+        ▼
+PatternBasedDesignSystem._compose_design()
+        │  builds nodes + edges + justification
+        ▼
+PatternEvaluator.evaluate_composition()
+        │  scores completeness, constraints, failure modes, compatibility
+        ▼
+DesignResponse  ──▶  explain_design()  ──▶  terminal / dashboard
+                └──▶  JSON output file
+```
+
+**Connection to interpretability experiments:**
+The experiments (`experiments/q{1,2,3}_*.py`) bypass this pipeline and call `PatternLibrary.load()` directly. They pull `pattern.name` and `pattern.implementations.python` (or the full pattern dict) to construct prompts, then pass those prompts through Pythia via TransformerLens hooks. The RAG system is the testbed; the experiments are the microscope applied to it.
 
 ---
 

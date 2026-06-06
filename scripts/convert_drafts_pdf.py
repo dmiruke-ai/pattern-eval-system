@@ -389,6 +389,8 @@ DRAFTS = [
      "Q2 · Probing + Steering · Pythia-160m"),
     ("Q3_DRAFT.md", "Q3_DRAFT.pdf",
      "Q3 · CoT Faithfulness · Pythia-160m"),
+    ("ANTHROPIC_FELLOWSHIP_RESEARCH_PLAN_2.md", "ANTHROPIC_FELLOWSHIP_RESEARCH_PLAN_2.pdf",
+     "MATS · Current Work & Research Proposal"),
 ]
 
 
