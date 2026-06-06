@@ -24,9 +24,11 @@ import matplotlib.patches as mpatches
 ROOT = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
-DATA_PATH = ROOT / "output_q6_instruction_conflict.json"
-OUT_DIR   = ROOT / "q6_figures"
-OUT_DIR.mkdir(exist_ok=True)
+_DEFAULT_INPUT   = ROOT / "output_q6_instruction_conflict.json"
+_DEFAULT_OUT_DIR = ROOT / "q6_figures"
+
+DATA_PATH: Path = _DEFAULT_INPUT
+OUT_DIR:   Path = _DEFAULT_OUT_DIR
 
 PAIR_COLORS = {
     "circuit_vs_retry":   "#4C72B0",
@@ -249,7 +251,19 @@ def fig_summary_table(data):
 
 
 def main():
-    print("Generating Q6 figures...")
+    import argparse
+    global DATA_PATH, OUT_DIR
+    ap = argparse.ArgumentParser(description="Q6 visualization")
+    ap.add_argument("--input",  default=str(_DEFAULT_INPUT),
+                    help="Path to output_q6_*.json (default: output_q6_instruction_conflict.json)")
+    ap.add_argument("--outdir", default=str(_DEFAULT_OUT_DIR),
+                    help="Output figure directory (default: q6_figures/)")
+    args = ap.parse_args()
+    DATA_PATH = Path(args.input)
+    OUT_DIR   = Path(args.outdir)
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+
+    print(f"Q6 figures: {DATA_PATH.name} → {OUT_DIR}/")
     data = load()
     fig_winner(data)
     fig_dominant_layer(data)

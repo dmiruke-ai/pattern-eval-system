@@ -948,11 +948,11 @@ The key test cell is `cosine(probe_AB[L3], probe_AC[L7])` where AB = grounded vs
 | Probe training + direction extraction | `experiments/q5_coherence_relevance/q5_coherence_vs_relevance.py · train_probe()` |
 | Cosine similarity matrix (all layer pairs) | `experiments/q5_coherence_relevance/q5_coherence_vs_relevance.py · run_q5()` |
 
-Output: `output_q5_coherence_relevance.json`
+Output: `output_q5_coherence_relevance.json` (40-sample run), `output_q5_126cv.json` (126-sample cross-validated run)
 
-**Key Results (pythia-160m, 40 samples per condition, 2026-06-05)**
+**Key Results — Run 1 (pythia-160m, 40 samples per condition, in-sample AUC)**
 
-AUC per layer (in-sample, 40 training examples):
+AUC per layer (in-sample, no cross-validation):
 
 | Layer | AUC coherence (A vs B) | AUC relevance (A vs C) |
 |-------|----------------------|----------------------|
@@ -963,30 +963,52 @@ AUC per layer (in-sample, 40 training examples):
 | L4 | 1.000 | **0.849** |
 | L5–L11 | 1.000 | 0.849 |
 
-- Coherence AUC = 1.000 at every layer: word-shuffled text (condition B) is distinguishable from coherent text at the embedding level; this is a trivially separable structural difference.
-- Relevance AUC rises from 0.801 at L0 to 0.849 at L4 and then plateaus; the best relevance layer is L4, not L7 as Q2 suggested. (Note: Q2 used a cross-validated split; these are in-sample AUCs and will be higher. The layer-ordering result is still valid.)
+These in-sample results showed a promising relevance signal. However, the small dataset (40 examples) with every pattern appearing in both conditions (A and C) means the probe is memorising *which specific patterns* are in the training set, not learning a generalisable relevance feature.
 
-**Key geometric result:**
+**Key Results — Run 2 (pythia-160m, 126 samples per condition, 5-fold cross-validated AUC, 2026-06-05)**
+
+AUC per layer (cross-validated, held-out folds):
+
+| Layer | AUC coherence (A vs B) | AUC relevance (A vs C) |
+|-------|----------------------|----------------------|
+| L0 | 0.999 | **0.233** |
+| L1 | 1.000 | 0.230 |
+| L2 | 1.000 | 0.214 |
+| L3 | 1.000 | 0.192 |
+| L4 | 1.000 | 0.172 |
+| L5 | 1.000 | 0.140 |
+| L6 | 1.000 | 0.141 |
+| L7 | 1.000 | 0.099 |
+| L8–L11 | 1.000 | 0.069–0.076 |
+
+- **Coherence AUC = 1.000** at all layers: robust and fully generalises out-of-sample.
+- **Relevance AUC starts at 0.233 at L0 and declines monotonically to 0.069 by L11** — well below chance (0.50), meaning the held-out probe direction actually anti-predicts the correct class. This is a strong negative result.
+
+**Key geometric result (confirmed in both runs):**
 
 ```
-cosine(probe_AB[L3], probe_AC[L7]) = −0.030
-cosine(probe_AB[best=L0], probe_AC[best=L4]) = −0.014
+cosine(probe_AB[L3], probe_AC[L7]) = 0.000  (126-sample run)
+cosine(probe_AB[L3], probe_AC[L7]) = −0.030 (40-sample run)
 ```
 
-Both cosine values are near **zero** — the two probe directions are **orthogonal** across all layer pairs. This is the main finding.
+Both cosine values are near **zero** across all layer pairs. This is confirmed.
 
 **Interpretation**
 
-The L3 coherence direction and the L7 relevance direction are not the same feature at different thresholds — they are geometrically orthogonal, independent axes of the residual stream. The model uses two distinct linear subspaces:
+The coherence result (AUC=1.00, cross-validated) is robust: word-shuffled text is linearly distinguishable from coherent text at every layer, including the embedding layer. This is a structural property of token distributions, not a learned semantic feature.
 
-1. **Structural coherence subspace** (present from L0, fully separable by L3): detects whether the retrieved context is linguistically coherent text vs random-token noise
-2. **Semantic relevance subspace** (builds L0→L4, plateaus): detects whether coherent context is specifically relevant to the problem, a strictly harder task
+The relevance result is a **negative finding**: a cross-validated linear probe cannot reliably distinguish "grounded correct context" from "coherent but wrong context" in a way that generalises to held-out patterns. The declining CV AUC (0.233 at L0 → 0.069 at L11) indicates the residual stream does not contain a readily extractable, generalizable linear "relevance" signal. The Q2 result (AUC≈0.71 at L7) and the 40-sample in-sample result (AUC≈0.849) were both in-sample artefacts.
 
-This finding is consistent with **superposition** (Elhage et al. 2022): both features coexist in the same 768-dimensional residual stream but along orthogonal directions, allowing them to be read independently by downstream probe directions or attention heads.
+This negative result is itself meaningful:
+1. **Relevance encoding may be non-linear** — consistent with Engels et al. 2024 (*Not All Features are One-Dimensional*)
+2. **Relevance may not be in the residual stream at the last position** — it could be carried in attention patterns or computed only in late MLP layers without persisting in resid_post
+3. **The Q2 "relevance gate" at L7 was pattern-specific, not general** — a finding worth documenting for the fellowship
+
+The cosine orthogonality result (cosine≈0) is preserved but its interpretation changes: it is not "two independent orthogonal features" but rather "one real feature (coherence) and one noise direction (relevance)". The cosine between a real direction and a near-random direction will trivially be near zero.
 
 **Connection to Q4 and the observability agenda**
 
-Q4 showed that `attn→P2` predicts whether the model can even read the pattern name. Q5 shows that once the model does read coherent context, it maintains two separate orthogonal signals: "is this real text?" and "is this the right pattern?". A complete inference-time monitor would need to track both directions — the coherence direction (early, strong) and the relevance direction (later, weaker) — independently.
+Q4 showed that `attn→P2` predicts whether the model can even read the pattern name. Q5 shows that monitoring the coherence signal (early, robust, cross-validated AUC=1.00) is feasible at inference time, but monitoring a "relevance" signal via simple linear probing of the residual stream is not — the feature either doesn't exist as a generalisable linear direction or is not stored in the last-token residual stream. This negative result sharpens the agenda: understanding *how* relevance is represented (non-linearly, or in attention patterns) is a direct research question for follow-up work.
 
 #### 8.5.1 Plain-Language Explanation of Q5
 
@@ -1020,17 +1042,19 @@ The two directions are at roughly right angles to each other. The model runs two
 
 **Why this matters in plain terms**
 
-Suppose you fetch the wrong pattern from the library — you retrieved "Publish-Subscribe" when the problem calls for "Producer-Consumer". The text is grammatically perfect: it describes real components, real constraints, real code. The coherence gate stays silent (the text is fine). Only the relevance gate (a weaker, later signal) notices something is off.
+Suppose you fetch the wrong pattern from the library — you retrieved "Publish-Subscribe" when the problem calls for "Producer-Consumer". The text is grammatically perfect: it describes real components, real constraints, real code. The coherence gate stays silent (the text is fine).
 
-This means: if you only monitor the strong, easy-to-read coherence signal, you will miss the harder failure case — retrieving the wrong but plausible pattern. The two signals must be monitored independently.
+The experiment set out to find a second signal — a "relevance gate" — that would notice something is semantically off even when the text is coherent. The 40-sample in-sample result suggested such a signal exists (AUC≈0.85 at L4–L7). The larger, honest cross-validated run on 126 samples says otherwise: that AUC was an artefact of the small sample. With held-out evaluation, the relevance probe works no better than chance — and gets *worse* as the network gets deeper, suggesting the model is not storing a simple "is this the right pattern?" indicator anywhere in its residual stream in a way that generalises.
+
+**The negative result is the finding**
+
+This is not a failure of the experiment — it is a result. It means:
+- You can cheaply and reliably detect *garbage retrieval* (garbled text) by reading the residual stream at L1–L3. This transfers across patterns.
+- You **cannot** cheaply detect *wrong-but-plausible retrieval* (coherent text for the wrong pattern) by reading the same residual stream. If that signal exists, it is not a simple linear direction that generalises beyond the examples the probe was trained on.
 
 **The practical upshot**
 
-A robust grounding monitor needs at least two probes running at inference time:
-- An early coherence probe (around L3) — cheap, AUC=1.00, catches garbage retrieval
-- A later relevance probe (around L4–L7) — harder, AUC≈0.85, catches wrong-but-plausible retrieval
-
-Neither alone is sufficient. Together they cover the two main failure modes of RAG-style pattern retrieval. This is directly analogous to having both a syntax checker (catches formatting errors) and a semantic linter (catches logical errors) in a CI pipeline — two different tools, two different failure modes, both needed.
+A linear probe at L3 works perfectly for the easy case (garbage vs. real text). For the hard case (right pattern vs. plausible-but-wrong), linear probing of the residual stream is insufficient. The follow-on research question is: where *is* the relevance signal? Candidates are non-linear representations, attention-pattern geometry, or late MLP activations — all requiring different interpretability tools than linear probing. This is a concrete open question for the MATS fellowship proposal.
 
 ---
 
@@ -1081,21 +1105,25 @@ Attn weight + source   Why does the near-neighbor pair    P2 token is a generic
   patching (Q4)          produce the L1/last anomaly?     sub-token (' Pro');
                                                           attn→P2 collapses
                                                           from 0.037 to 0.004
-Probe cosine geometry  Are coherence (L3) and relevance   Orthogonal: cosine
-  (Q5)                   (L7) the same linear direction?  = −0.030; two
-                                                          independent features
+Probe cosine geometry  Are coherence (L3) and relevance   Coherence: robust,
+  (Q5)                   (L7) the same linear direction?  CV AUC=1.00. Relevance:
+                                                          NEGATIVE — CV AUC
+                                                          declines 0.23→0.07;
+                                                          no generalisable linear
+                                                          signal in resid stream.
+                                                          cosine(L3_AB,L7_AC)≈0
 ```
 
 **The unified story**: The model commits to its pattern recommendation at the first attention layer by attending to the pattern-name token embedding. L0's MLP encodes the majority of the pattern-specific signal at that position. By L2–L3, an "instruction feature" (linearly readable, steerable, sub-logit-lens) represents whether the context is coherent retrieval. This feature is necessary for grounded generation but encodes coherence, not relevance — a deeper and weaker relevance signal appears at L4–L7. Chain-of-thought reasoning generated afterward does not causally alter the answer; it is post-hoc confabulation consistent with the early commitment at L0–L1.
 
 Q4 explains *when* this commitment fails: if the tokenizer splits the pattern name at a generic prefix (`' Pro'` for Producer Consumer, `' S'` for Saga), the last token has no distinctive signal to attend to at P2. Attention to P2 drops from 0.037 (clean case) to 0.004 (ambiguous case), the model loses its grounding anchor, and the anomalous activation peak appears. The attention weight `attn[last → P2]` is a real-time, layer-0 signal that predicts confusion before generation begins.
 
-Q5 extends the Q2 coherence picture geometrically: the L3 coherence direction (grounded vs garbled) and the L7 relevance direction (grounded vs coherent-but-wrong) are nearly orthogonal in residual stream space (`cosine = −0.030`). The model uses two independent linear subspaces for two independent questions — "is the retrieved text coherent?" and "is it actually relevant?". This implies that a complete inference-time grounding monitor must track both directions independently; monitoring only the L3 coherence feature (the strong, easy one) will miss the harder case where a plausible but wrong pattern is retrieved.
+Q5 attempts to extend the Q2 coherence picture to relevance. The coherence result is robust and fully cross-validated (AUC=1.00 at all layers). The relevance result is a **negative finding**: cross-validated linear probing of the residual stream at all layers produces AUC that *declines* from 0.23 (L0) to 0.07 (L11), well below chance. The 40-sample in-sample result (AUC≈0.85) was an artefact of the probe memorising which specific patterns appeared in training. The cosine orthogonality result (`cosine≈0.0`) is confirmed but reinterpreted: it reflects the cosine between a real direction (coherence) and an essentially random direction (relevance noise), not two independent meaningful features. The open question — where and how is relevance encoded — is a direct follow-on for the fellowship proposal.
 
-Together, Q1–Q5 describe a **layered commitment architecture**:
+Together, Q1–Q6 describe a **layered commitment architecture** with a key caveat on Q5:
 - **L0 embedding → L1 attention**: answer committed at P2 if the name token is distinctive
-- **L1–L3**: coherence feature built — detects structural quality of retrieved context
-- **L4–L7**: relevance feature built — detects semantic fit of retrieved context to problem
+- **L1–L3**: coherence feature built (robust, CV AUC=1.00) — detects structural quality of retrieved context
+- **L4–L7**: no confirmed relevance feature via linear probing (Q5 negative result)
 - **L7+**: no further revision; CoT is post-hoc
 
 This characterises small (160m–1.4b) pretrained LMs as "token-lookup" systems rather than "reasoning" systems for retrieval-augmented tasks. The scale-invariant position finding (P2 across both models) and the early-layer commitment (L0/L1) both hold across the model sizes tested.

@@ -23,9 +23,12 @@ import matplotlib.patches as mpatches
 ROOT = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
-DATA_PATH  = ROOT / "output_q4_path_patch_anomaly.json"
-OUT_DIR    = ROOT / "q4_figures"
-OUT_DIR.mkdir(exist_ok=True)
+_DEFAULT_INPUT   = ROOT / "output_q4_path_patch_anomaly.json"
+_DEFAULT_OUT_DIR = ROOT / "q4_figures"
+
+# Set by main() — do not import these at module level
+DATA_PATH: Path = _DEFAULT_INPUT
+OUT_DIR:   Path = _DEFAULT_OUT_DIR
 
 PAIR_LABELS = {
     "circuit_vs_retry":      "circuit_vs_retry\n(' Circuit')",
@@ -261,7 +264,19 @@ def fig_summary_table(data):
 
 
 def main():
-    print("Generating Q4 figures...")
+    import argparse
+    global DATA_PATH, OUT_DIR
+    ap = argparse.ArgumentParser(description="Q4 visualization")
+    ap.add_argument("--input",  default=str(_DEFAULT_INPUT),
+                    help="Path to output_q4_*.json (default: output_q4_path_patch_anomaly.json)")
+    ap.add_argument("--outdir", default=str(_DEFAULT_OUT_DIR),
+                    help="Output figure directory (default: q4_figures/)")
+    args = ap.parse_args()
+    DATA_PATH = Path(args.input)
+    OUT_DIR   = Path(args.outdir)
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+
+    print(f"Q4 figures: {DATA_PATH.name} → {OUT_DIR}/")
     data = load()
     fig_attn_p2(data)
     fig_source_recovery(data)

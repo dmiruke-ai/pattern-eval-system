@@ -110,22 +110,39 @@ def build_coherent_wrong_prompt(correct_pattern, wrong_pattern, problem: str) ->
 
 # ── Probe training ────────────────────────────────────────────────────────────
 
-def train_probe(pos_acts: np.ndarray, neg_acts: np.ndarray
+def train_probe(pos_acts: np.ndarray, neg_acts: np.ndarray, cv_folds: int = 5
                 ) -> Tuple[float, np.ndarray]:
     """
-    Returns (AUC, unit-normed probe direction vector).
-    Direction points from neg→pos in the residual stream.
+    Returns (cross-validated AUC, unit-normed probe direction).
+
+    AUC is computed via stratified k-fold cross-validation so it reflects
+    out-of-sample generalisation, not in-sample fit. The direction vector is
+    extracted by training a final probe on the full dataset.
+
+    Why CV matters: when all patterns appear in both pos and neg conditions
+    (full-dataset regime), in-sample AUC collapses to 0.50. CV avoids this by
+    evaluating on held-out examples the probe never saw during training.
     """
+    from sklearn.model_selection import StratifiedKFold
+
     X = np.vstack([pos_acts, neg_acts])
     y = np.array([1] * len(pos_acts) + [0] * len(neg_acts), dtype=int)
 
-    probe = LogisticRegression(max_iter=1000, C=1.0, solver="lbfgs")
-    probe.fit(X, y)
+    # Cross-validated AUC
+    skf    = StratifiedKFold(n_splits=cv_folds, shuffle=True, random_state=42)
+    aucs   = []
+    for train_idx, test_idx in skf.split(X, y):
+        probe_cv = LogisticRegression(max_iter=1000, C=1.0, solver="lbfgs")
+        probe_cv.fit(X[train_idx], y[train_idx])
+        scores = probe_cv.predict_proba(X[test_idx])[:, 1]
+        if len(np.unique(y[test_idx])) == 2:
+            aucs.append(roc_auc_score(y[test_idx], scores))
+    auc = float(np.mean(aucs)) if aucs else 0.5
 
-    scores = probe.predict_proba(X)[:, 1]
-    auc    = float(roc_auc_score(y, scores))
-
-    direction = probe.coef_[0]
+    # Full-dataset probe for direction extraction
+    probe_full = LogisticRegression(max_iter=1000, C=1.0, solver="lbfgs")
+    probe_full.fit(X, y)
+    direction = probe_full.coef_[0]
     norm      = np.linalg.norm(direction)
     direction = direction / norm if norm > 1e-10 else direction
 
