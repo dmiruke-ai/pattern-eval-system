@@ -1,6 +1,10 @@
 # Internal / private files — never publish
 INTERNAL/
 
+# MATS application materials and submission package (private)
+MATS-Review/
+SUBMISSIONS/
+
 # Infrastructure (deployment config, not research)
 infrastructure/
 
