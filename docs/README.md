@@ -4,6 +4,26 @@ Complete documentation for the Pattern Interpretability Dashboard and AI Interpr
 
 ## Files
 
+### 0. beginner_guides/
+**Format**: Markdown directory
+**Audience**: Lay readers and new researchers
+
+**Contains**:
+- a new high-level guide connecting the repo, the motivation PDFs, and Q1-Q6
+- beginner-friendly per-experiment explainers for Q1, Q2, Q3, Q4, Q5, and Q6
+- a reading order for moving from plain-English intuition to the original research drafts
+
+**Best For**:
+- first-time readers of the repo
+- readers who want the research story before the implementation details
+- new interpretability researchers who need both intuition and methodological framing
+
+**Start Here**:
+- `docs/beginner_guides/INTERPRETABILITY_BEGINNER_RESEARCH_GUIDE.md`
+- `docs/beginner_guides/README.md`
+
+---
+
 ### 1. INTERPRETABILITY_INTRO.md
 **Format**: Markdown
 **Size**: ~12 KB

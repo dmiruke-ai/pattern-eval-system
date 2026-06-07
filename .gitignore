@@ -1,3 +1,9 @@
+# Internal / private files — never publish
+INTERNAL/
+
+# Infrastructure (deployment config, not research)
+infrastructure/
+
 # Python
 __pycache__/
 *.py[cod]
